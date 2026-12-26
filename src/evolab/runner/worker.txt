@@ -1,0 +1,87 @@
+# Container-only entrypoint. This module is loaded as text, never imported by the host.
+import json
+import math
+import os
+import sys
+
+protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", closefd=True)
+os.dup2(2, 1)
+sys.stdout = sys.stderr
+
+
+def _json_scalar(item):
+    if type(item) in (int, bool, str) or item is None:
+        return True
+    return type(item) is float and math.isfinite(item)
+
+
+def _pack_row(value, mutated):
+    kind = type(value).__name__
+    if type(value) is list:
+        if all(_json_scalar(x) for x in value):
+            # Capture this call before a later one can reuse or edit its buffer.
+            return {"value": value.copy(), "kind": "list", "mutated": mutated}
+        bad_index, bad_item = next((i, x) for i, x in enumerate(value) if type(x) is not int)
+        preview = [x if _json_scalar(x) else None for x in value[:64]]
+        return {
+            "value": preview,
+            "kind": "list",
+            "mutated": mutated,
+            "bad_index": bad_index,
+            "bad_kind": type(bad_item).__name__,
+        }
+    if _json_scalar(value):
+        safe = value
+    elif type(value) is tuple and all(_json_scalar(x) for x in value):
+        safe = list(value)
+    else:
+        safe = None
+    return {"value": safe, "kind": kind, "mutated": mutated}
+
+
+def load(source):
+    namespace = {"__name__": "candidate"}
+    try:
+        code = compile(source, "<fixture>", "exec")
+    except SyntaxError as exc:
+        return {"status": "syntax_error", "line": exc.lineno}
+    try:
+        exec(code, namespace)
+        return namespace["$entry"]
+    except BaseException as exc:
+        return {"status": "runtime_error", "exception": type(exc).__name__}
+
+
+def _changed(events, original):
+    # D01 events are immutable tuples of integers. Identity also detects a
+    # replacement that compares equal (e.g. a bool substituted for an int).
+    return len(events) != len(original) or any(a is not b for a, b in zip(events, original))
+
+
+$evaluate
+
+
+def respond(value, suffix=""):
+    try:
+        output = json.dumps(value, allow_nan=False, separators=(",", ":"))
+    except BaseException as exc:
+        output = json.dumps({"status": "runtime_error", "exception": type(exc).__name__})
+    protocol.write(output + suffix)
+    protocol.flush()
+
+
+if sys.argv[1:] == ["--stream"]:
+    # Only the fixed benchmark harness uses this mode. Acknowledge compilation
+    # separately, so startup and loading cannot leak into a timed measurement.
+    fn = load(json.loads(sys.stdin.readline())["source"])
+    respond({"status": "ready"} if callable(fn) else fn, "\n")
+    for line in sys.stdin:
+        respond(evaluate(fn, json.loads(line)), "\n")
+else:
+    try:
+        payload = json.load(sys.stdin)
+        answer = evaluate(load(payload["source"]), payload)
+    except BaseException as exc:
+        answer = {"status": "runtime_error", "exception": type(exc).__name__}
+    respond(answer)
+protocol.close()

@@ -1,0 +1,142 @@
+"""Container-only worker. One process and one phase per request."""
+import time
+import contextlib
+import cProfile
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+def resources():
+    cg = Path("/sys/fs/cgroup")
+    counters = dict(line.split() for line in (cg/"cpu.stat").read_text().splitlines())
+    return dict(cgroup_inode=cg.stat().st_ino, monotonic_ns=time.monotonic_ns(),
+                cpu_max=(cg/"cpu.max").read_text().split(),
+                cpuset=(cg/"cpuset.cpus.effective").read_text().strip(),
+                affinity=sorted(os.sched_getaffinity(0)),
+                memory_max=int((cg/"memory.max").read_text()), pids_max=int((cg/"pids.max").read_text()),
+                **{k:int(counters[k]) for k in ("nr_periods","nr_throttled","throttled_usec","usage_usec")})
+
+
+class Results(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.successes = []
+
+    def addSuccess(self, test):
+        self.successes.append(test.id())
+        super().addSuccess(test)
+
+
+def check_tests(project, sink):
+    cases = []
+    for name in project["tests"]:
+        suite = unittest.defaultTestLoader.loadTestsFromName(name)
+        result = unittest.TextTestRunner(stream=sink, resultclass=Results).run(suite)
+        passed = (result.wasSuccessful() and not result.skipped and not result.expectedFailures
+                  and not result.unexpectedSuccesses and result.testsRun > 0)
+        cases.append(dict(module=name, tests=result.testsRun, passed=passed, succeeded=result.successes))
+    return cases
+
+
+def evaluate(job, folder, sink):
+    project = job["project"]
+    for name, text in project["modules"].items():
+        if not name.isidentifier():
+            raise ValueError("module")
+        path = folder / (name+".py")
+        with path.open("x", encoding="utf8", newline="") as file:
+            file.write(text)
+        path.chmod(0o400)
+    folder.chmod(0o500)
+    sys.path.insert(0, str(folder))
+    action = job["action"]
+    if action == "tests":
+        return check_tests(project, sink)
+    if action == "contract":
+        module, name = job["target"]
+        fn = getattr(importlib.import_module(module), name)
+        rows, previous = [], []
+        for a, b in job["cases"]:
+            previous.append((a,b,a.copy(),b.copy()))
+            value = fn(a,b)
+            if type(value) is not list or len(value)>4096 or any(type(v) is not int for v in value):
+                raise TypeError("expected list[int]")
+            rows.append(value.copy())
+            if any(x!=sx or y!=sy or any(type(v) is not int for v in x+y) for x,y,sx,sy in previous):
+                raise ValueError("input changed")
+        return rows
+    module, name = project["workload"]
+    workload = getattr(importlib.import_module(module), name)
+    if action == "affinity_control":
+        return control(workload,job["mode"])
+    if action == "profile":
+        stats = cProfile.Profile()
+        result = stats.runcall(workload)
+        rows = []
+        for module, name in job["candidates"]:
+            fn = getattr(importlib.import_module(module), name)
+            record = next((row for row in stats.getstats() if row.code is fn.__code__), None)
+            rows.append(dict(target=[module,name], calls=record.callcount if record else 0,
+                             own_ns=round(record.inlinetime*10**9) if record else 0,
+                             cumulative_ns=round(record.totaltime*10**9) if record else 0))
+        return dict(output=result, rows=rows)
+    if action != "workload":
+        raise ValueError("unknown phase")
+    return workload()
+
+
+def control(workload, mode):
+    # Diagnostic only. Never change host affinity, quotas, or the scoring process.
+    original = os.sched_getaffinity(0)
+    if mode == "single":
+        os.sched_setaffinity(0, {min(original)})
+    try:
+        start = resources()
+        def sample(repeats):
+            t = time.perf_counter_ns()
+            values = [workload() for _ in range(repeats)]
+            ns = time.perf_counter_ns() - t
+            return dict(ns=ns,values=values)
+        pilot = sample(1)
+        repeats = min(8, (55000000 + pilot["ns"] - 1)//pilot["ns"])
+        pairs = []
+        for i in range(12):
+            order = ["base","test"] if i%2==0 else ["test","base"]
+            pairs.append(dict(order=order, **{side:sample(repeats) for side in order}))
+        return dict(start=start,end=resources(),pilot=pilot,repeats=repeats,pairs=pairs)
+    finally:
+        if mode=="single":
+            os.sched_setaffinity(0,original)
+
+
+def main():
+    if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            and sys.platform=="linux" and os.getuid()==65534):
+        raise SystemExit(2)
+    raw = sys.stdin.buffer.read(4194305)
+    if len(raw) > 4194304:
+        raise SystemExit(3)
+    job = json.loads(raw)
+    before = resources()
+    try:
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            folder = Path(tmp)
+            try:
+                with contextlib.redirect_stdout(sys.stderr):
+                    value = evaluate(job, folder, sys.stderr)
+                answer = dict(status="ok",value=value)
+            finally:
+                folder.chmod(0o700)
+        data = json.dumps(answer, allow_nan=False)
+    except BaseException as exc:
+        data = json.dumps(dict(status="error",error=type(exc).__name__))
+    print(json.dumps(dict(before=before, after=resources(), response=json.loads(data)), allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

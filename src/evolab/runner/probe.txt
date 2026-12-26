@@ -1,0 +1,22 @@
+# Read actual controls as seen by the process in the Linux container.
+import json
+import os
+import platform
+from pathlib import Path
+
+cg = Path("/sys/fs/cgroup")
+flags = {k: v.strip() for k, v in (line.split(":", 1)
+         for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)}
+print(json.dumps({
+    "python": platform.python_version(),
+    "uid": os.getuid(),
+    "root_read_only": bool(os.statvfs("/").f_flag & os.ST_RDONLY),
+    "interfaces": sorted(os.listdir("/sys/class/net")),
+    "memory_max": int((cg / "memory.max").read_text()),
+    "pids_max": int((cg / "pids.max").read_text()),
+    "cpu_max": (cg / "cpu.max").read_text().split(),
+    "tmp_bytes": os.statvfs("/tmp").f_blocks * os.statvfs("/tmp").f_frsize,
+    "caps": int(flags["CapEff"], 16),
+    "no_new_privileges": int(flags["NoNewPrivs"]),
+    "docker_socket": Path("/var/run/docker.sock").exists(),
+}))

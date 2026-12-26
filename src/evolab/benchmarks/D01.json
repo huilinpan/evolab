@@ -1,0 +1,15 @@
+{
+  "id": "D01",
+  "version": "1.0.0",
+  "entry": "rolling_unique",
+  "description": "每条事件到达时，统计截至当前索引、时间在 (t-window, t] 的不同用户数。同秒后续事件不可提前计入，禁止修改输入。",
+  "seed": 20261218,
+  "random_count": 128,
+  "examples": [
+    {"id":"empty", "events":[], "window":5, "expected":[]},
+    {"id":"same_second", "events":[[0,1],[0,2],[0,2]], "window":5, "expected":[1,2,2]},
+    {"id":"left_edge", "events":[[0,1],[5,2]], "window":5, "expected":[1,1]},
+    {"id":"repeated_user", "events":[[0,1],[3,1],[5,2]], "window":5, "expected":[1,1,2]},
+    {"id":"long_gap", "events":[[0,1],[1,2],[20,3]], "window":5, "expected":[1,2,1]}
+  ]
+}

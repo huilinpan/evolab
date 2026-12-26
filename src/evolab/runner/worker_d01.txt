@@ -1,0 +1,19 @@
+def evaluate(fn, request):
+    if not callable(fn):
+        return fn
+    rows = []
+    snapshots = []
+    for idx, case in enumerate(request["inputs"]):
+        events = [tuple(event) for event in case["events"]]
+        before = tuple(events)
+        snapshots.append((events, before))
+        try:
+            value = fn(events, case["window"])
+        except BaseException as exc:
+            return {"status": "runtime_error", "exception": type(exc).__name__, "case_index": idx}
+        rows.append(_pack_row(value, _changed(events, before)))
+    # A later call may still hold an earlier input. Keep both observations,
+    # but release the whole request's snapshots before reading the next frame.
+    for row, (events, before) in zip(rows, snapshots):
+        row["mutated"] = row["mutated"] or _changed(events, before)
+    return {"status": "ok", "rows": rows}

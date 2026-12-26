@@ -1,0 +1,21 @@
+def evaluate(fn, request):
+    if not callable(fn):
+        return fn
+    rows = []
+    snapshots = []
+    for idx, case in enumerate(request["inputs"]):
+        data = case["$data"]
+        if "$data" == "orders":
+            data = [tuple(order) for order in data]
+        queries = case["$queries"]
+        # All elements are immutable. Preserve both arguments until the last call.
+        saved = [(arg, tuple(arg)) for arg in (data, queries)]
+        snapshots.append(saved)
+        try:
+            value = fn(data, queries)
+        except BaseException as exc:
+            return {"status": "runtime_error", "exception": type(exc).__name__, "case_index": idx}
+        rows.append(_pack_row(value, any(_changed(*pair) for pair in saved)))
+    for row, saved in zip(rows, snapshots):
+        row["mutated"] = row["mutated"] or any(_changed(*pair) for pair in saved)
+    return {"status": "ok", "rows": rows}

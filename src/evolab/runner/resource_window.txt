@@ -1,0 +1,29 @@
+"""Linux container-only idle observations for a registration preflight."""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def sample():
+    cg=Path("/sys/fs/cgroup")
+    counters=dict(line.split() for line in (cg/"cpu.stat").read_text().splitlines())
+    return dict(cgroup_inode=cg.stat().st_ino,monotonic_ns=time.monotonic_ns(),
+                cpu_max=(cg/"cpu.max").read_text().split(),
+                cpuset=(cg/"cpuset.cpus.effective").read_text().strip(),
+                affinity=sorted(os.sched_getaffinity(0)),
+                memory_max=int((cg/"memory.max").read_text()),pids_max=int((cg/"pids.max").read_text()),
+                **{k:int(counters[k]) for k in ("nr_periods","nr_throttled","throttled_usec","usage_usec")})
+
+
+if sys.stdin.buffer.read(3)!=b"{}" or os.getuid()!=65534:
+    raise SystemExit(3)
+model=next((line.partition(":")[2].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+            if line.lower().startswith(("model name","hardware"))),"unknown")
+utc=lambda:time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
+start=utc()
+before=sample()
+time.sleep(1.1)
+after=sample()
+print(json.dumps(dict(before=before,after=after,response=dict(start=start,end=utc(),model=model))))

@@ -1,0 +1,18 @@
+def evaluate(fn, request):
+    if not callable(fn):
+        return fn
+    rows, snapshots = [], []
+    for idx, case in enumerate(request["inputs"]):
+        args = case["$data"], case["$queries"]
+        # JSON pairs are lists. Keep both levels alive across subsequent calls.
+        saved = [(arg, tuple(arg)) for arg in args]
+        saved.extend((pair, tuple(pair)) for arg in args for pair in arg if type(pair) is list)
+        snapshots.append(saved)
+        try:
+            value = fn(*args)
+        except BaseException as exc:
+            return {"status": "runtime_error", "exception": type(exc).__name__, "case_index": idx}
+        rows.append(_pack_row(value, any(_changed(*pair) for pair in saved)))
+    for row, saved in zip(rows, snapshots):
+        row["mutated"] = row["mutated"] or any(_changed(*pair) for pair in saved)
+    return {"status": "ok", "rows": rows}

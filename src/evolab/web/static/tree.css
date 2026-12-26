@@ -1,0 +1,83 @@
+.report{display:grid;gap:4px}
+.report .link{font-size:11px;color:#516b68}
+.actions{flex-wrap:wrap}
+.actions [data-action=tree]{background:#0b7863;color:white;border-color:transparent}
+.actions [data-action=tree]:hover{background:#095b4c}
+.labgrid{display:grid;grid-template-columns:23% minmax(0,1fr) 28%;gap:16px;align-items:start}
+.labgrid .panel{padding:20px;min-width:0}
+.labgrid .between{gap:8px;flex-wrap:wrap}
+#evidence,.rail{display:grid;gap:15px;min-width:0;overflow-wrap:anywhere}
+.labgrid h2{font-size:16px}
+.labgrid .muted{margin-top:6px}
+.ancestry ul{padding:0;list-style:none;margin:0}
+.ancestry .roots{margin-top:16px}
+.ancestry li{position:relative}
+.ancestry li li{padding:14px 0 0 20px}
+.ancestry li li:before,.ancestry li li:after{content:"";position:absolute;left:7px;border-left:1.5px solid #aec9c6;top:0}
+.ancestry li li:before{height:34px;width:12px;border-bottom:1.5px solid #aec9c6;border-radius:0 0 0 7px}
+.ancestry li li:not(:last-child):after{bottom:0}
+.branch{padding:12px;border:1px solid #d5dfdf;border-radius:10px;text-align:left;display:block;width:100%;white-space:normal;overflow-wrap:anywhere;background:white}
+.branch:hover{border-color:#73b3a6}
+.branch[aria-pressed=true]{background:#edfaf6;border-color:#0e876e;box-shadow:0 0 0 1px #0e876e}
+.branch .mono,.branch em{font-size:14px;font-style:normal;font-weight:650}
+.branch em,.perf b{color:#05775f}
+.branch strong{font-weight:550;color:white;background:#087961;border-radius:4px;padding:2px 6px;font-size:11px;margin-right:auto}
+.branch .verdict{display:block;font-size:13px;margin:5px 0;color:#415453}
+.branch.bad .verdict{color:#bc4636}
+.branch .idea{font-size:12px;color:#5f7271;line-height:1.6}
+.version .hypothesis{font-weight:600;color:#152e2c;font-size:15px;margin:12px 0 5px}
+.version p,.version details,.countercase p{font-size:13px;color:#526565}
+.version summary{cursor:pointer;color:#087961;margin:10px 0 3px}
+.labgrid .hold{color:#99500d;margin-top:7px}
+.countercase pre{margin:12px 0 8px;max-height:225px;overflow:auto}
+.countercase .mono{color:#a94438;font-size:12px}
+.compare .switch button{font-size:12px;padding:0 10px;height:26px}
+.compare h2 .mono{font-size:13px;color:#587170;padding-left:7px}
+.file{margin-top:16px;background:#143231;color:#daebe9;border-radius:9px 9px 0 0;padding:11px 14px;font-size:13px}
+.file button{font-size:12px;color:#8ff0d5}
+.file button:hover{color:white}
+.patch,.rootcode{border:1px solid #dfe7e6;background:#fafbfc;overflow:auto;max-height:560px;border-radius:0 0 8px 8px;color:#223638;font:13px/1.8 Consolas,monospace;tab-size:4;margin:0}
+.codeLine{display:flex;white-space:pre-wrap;padding-right:10px}
+.codeLine span,.codeLine i{flex:none}
+.codeLine span,.codeLine i{font-style:normal;text-align:right;width:26px;user-select:none;color:#70848a;font-size:12px}
+.codeLine i{text-align:center;width:21px}
+.codeLine code{font:inherit;min-width:0;overflow-wrap:anywhere}
+.addition{background:#dff6ea;color:#11553c}
+.removal{background:#ffeae8;color:#8a3833}
+.addition i,.removal i{color:inherit;font-weight:bold}
+.hunk,.same{font-size:12px;padding:5px 12px;background:#eaf0f5;color:#536e83}
+.hash{font-size:11px;color:#637777;margin-top:12px}
+.labgrid .counter strong{font-size:17px}
+.labgrid .counter{gap:5px}
+.bill{margin:18px 0 6px;font-size:12px;color:#506265}
+.bill b{font-size:25px;color:#0b6959;letter-spacing:-.6px;margin-right:5px}
+.tablebox{max-width:100%;overflow:auto;margin:15px 0 10px}
+.labgrid table{border-collapse:collapse;width:100%;font-size:12px;text-align:right;white-space:nowrap}
+.labgrid th,.labgrid td{border-bottom:1px solid #e5ebeb;padding:9px 5px}
+.labgrid th{font-weight:500;color:#5c7476;background:#f4f7f8}
+.labgrid tr.focus{background:#e8f8f2}
+.labgrid tr>:first-child{text-align:left}
+@media(max-width:1130px){
+ .labgrid{grid-template-columns:28% minmax(0,1fr)}
+ .rail{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .labgrid,.rail{grid-template-columns:minmax(0,1fr)}
+ .labgrid .panel{padding:15px}
+ .ancestry li li{padding-top:9px}
+ .branch{padding:8px 10px}
+ .branch .idea{display:none}
+ .branch .between{display:inline-flex;gap:8px}
+ .branch .verdict{display:inline;margin-left:8px;font-size:12px}
+ .branch .mono,.branch em{font-size:13px}
+ .actions .report{margin-left:auto}
+ .labgrid .counter strong{font-size:18px}
+}
+@media(max-width:480px){
+ .codeLine span{width:20px}
+ .codeLine i{width:16px}
+ .patch{font-size:12px;max-height:65vh}
+ .heading .actions{justify-content:flex-start;gap:8px}
+ .heading .actions .btn,.heading .actions .switch button{padding:0 8px}
+ .actions .report{display:flex;align-items:center;gap:10px;width:100%;margin:0}
+}

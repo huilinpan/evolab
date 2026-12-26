@@ -1,0 +1,5 @@
+def count_orders(items: list[int], queries: list[int]) -> list[int]:
+    counts = {}
+    for item in items:
+        counts[item] = counts[item] + 1 if item in counts else 1
+    return [counts[key] if key in counts else 0 for key in queries]

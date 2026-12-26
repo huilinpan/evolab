@@ -1,0 +1,17 @@
+{
+  "schema": "repo-inspect-v1",
+  "files": {
+    "inventory_counts.py": "46534c7708c130a08848f0aa5ef79f36ad2318da3ce21fad891f684c93519c05",
+    "report_workload.py": "e93622481d2f8eaae5b8394861dcf174dea24c8875341912b4bce4c0a9910ad0",
+    "requirements.txt": "044d7700193a0027f884a68de63a30560c26809e8a70572e7b4d1d99b750fbd8",
+    "test_counts.py": "77c50cc63188e9d4f08a34d1dfef36025a691c46026704e80baa220b02094e8e"
+  },
+  "workload": {
+    "path": "report_workload.py",
+    "function": "render_report"
+  },
+  "tests": [
+    "test_counts.py"
+  ],
+  "lock": "requirements.txt"
+}

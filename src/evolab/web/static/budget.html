@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EvoLab · 搜索预算回放</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f0;color:#133b33;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;--line:#d7e1d7;--dim:#4a685f}
+main{max-width:1240px;padding:15px 4% 34px;margin:auto}
+header,.row,nav,.smallrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row,header{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+header b{font:800 24px system-ui;letter-spacing:-1px}
+header span{font-size:13px;color:#46635e}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.3vw,35px);letter-spacing:-.5px;margin:15px 0;text-wrap:balance}
+h2{font-size:18px}h3{font-size:16px}
+small,.note,footer{color:var(--dim);font-size:13px}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--line);padding:6px 11px;border-radius:8px;color:inherit;background:#fff}
+button[aria-pressed=true]{color:white;background:#145442;border-color:#145442}
+button:hover{border-color:#5a9286}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e98f35;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+#budget{display:grid;grid-template-columns:minmax(205px,1fr) 2fr;gap:4%;padding:20px 24px;border-radius:15px;background:#113e36;color:#f7fbf6}
+#budget small{color:#c3ddd4}output{color:#d5fa89;font-size:18px;font-weight:bold}
+input{display:block;width:100%;margin:13px 0 2px;accent-color:#d5fa89;cursor:pointer}
+#ticks{display:flex;justify-content:space-between;margin:2px 5px 0;font:13px monospace;color:#cee3db}
+#metrics{display:grid;grid-template-columns:repeat(4,auto);align-items:center}
+#metrics div{border-left:1px solid #4c716b;padding-left:16px}
+#metrics b{display:block;font-size:clamp(17px,2vw,24px);font-variant-numeric:tabular-nums}
+#metrics div:first-child b{color:#d5fa89}
+#groups{display:grid;grid-template-columns:repeat(9,1fr);margin:15px 0;gap:6px}
+#groups button{padding:6px 2px;font-size:14px}
+#groups .skip{color:#944905;border:1px dashed #caa97b;background:#fff6e9}
+#groups .skip[aria-pressed=true]{background:#8c501d;color:white}
+.grid{display:grid;grid-template-columns:1.08fr 1fr;gap:15px}
+article,aside,#closing{min-width:0;background:white;border:1px solid var(--line);border-radius:15px;padding:18px}
+#tabs button{padding:4px 10px;font-size:13px}
+#chart svg{width:100%;display:block;margin:6px auto}
+#chart .empty{padding:34px 6px;color:#8a450a}
+svg text{font:14px system-ui;fill:#516c63}
+#routes{display:grid;gap:6px}
+#routes button{display:flex;justify-content:space-between;gap:6px;align-items:center;text-align:left;font-size:14px}
+#routes button span{text-align:right;font-variant-numeric:tabular-nums}
+.swatch{display:inline-block;height:11px;width:11px;border-radius:50%;margin-right:7px;box-shadow:0 0 0 1px #fff}
+#controls{margin-top:10px;overflow-wrap:anywhere}
+#history{margin-top:16px}#history th,#history td{text-align:right}
+#history th:first-child,#history td:first-child{text-align:left}
+#history tr:last-child td{background:#f0f7e7}
+#history button{padding:2px 7px;font-size:13px}
+#flow{margin:13px 0 10px}
+#flow button{font:600 14px system-ui;padding:7px 11px}
+#detail{overflow-wrap:anywhere;font-size:14px}
+#detail p{margin:7px 0}
+#detail .verdict{padding:10px 13px;background:#edf5e3;border-radius:9px;color:#224d38}
+#detail .stop{background:#fff0da;color:#80430a}
+summary{cursor:pointer;font-weight:600}
+#detail details{border-top:1px solid var(--line);padding:8px 0}
+pre{margin:6px 0;max-height:230px;overflow:auto;background:#f6f8f6;font:13px/1.65 Consolas,monospace;border-radius:7px;tab-size:4}
+pre span{display:block;width:max-content;min-width:100%;padding:0 8px}
+.add{color:#136042;background:#e2f5e8}.remove{background:#ffe9df;color:#802f13}
+#closing{margin:15px 0;padding:14px 18px}
+#closing summary{color:#145442;font-size:16px}
+#closing[open] summary{margin-bottom:12px}
+#result p{margin:8px 0}
+table{width:100%;font-size:14px;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+footer{overflow-wrap:anywhere}#digest{margin-top:6px;font:12px/1.6 Consolas,monospace}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.grid>*{padding:15px}#budget{grid-template-columns:1fr;gap:16px}#metrics div{padding:0;border:0}#chart svg{max-width:535px}#groups{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:530px){#budget{padding:14px 17px}#metrics{grid-template-columns:1fr 1fr;gap:5px}#metrics b{font-size:18px}.grid{gap:10px}#groups button,#routes button{font-size:13px}#routes button{padding:7px 8px}#flow{gap:5px}#flow button{padding:6px 9px}td,th{font-size:12px;padding:6px 2px}#closing{padding:12px}svg text{font-size:17px}}
+</style></head>
+<body><main>
+<header><b>EvoLab</b><span>开发集策略对照　 /　历史回放　·　离线</span></header>
+<h1>如果现在停止搜索，会保留哪一版？</h1>
+<section id="budget">
+<div><div class="row"><label for="limit">每条路线最多查看</label><output id="current" for="limit"></output></div>
+<input type="range" id="limit" min="1" step="1"><div id="ticks" aria-hidden="true"></div></div>
+<div id="metrics" aria-live="polite"></div>
+</section>
+<nav id="groups" aria-label="任务与轮次"></nav>
+<div class="grid">
+<article>
+<div class="row"><h2 id="title"></h2><nav id="tabs" aria-label="预算轴"></nav></div>
+<div id="chart"></div>
+<nav id="routes" aria-label="选择策略"></nav>
+<p class="note" id="controls"></p>
+<section id="history"></section>
+</article>
+<aside>
+<div class="row"><h2 id="route"></h2><small id="progress"></small></div>
+<nav id="flow" aria-label="查看截至本轮的决策"></nav>
+<div id="detail" aria-live="polite"></div>
+</aside>
+</div>
+<details id="closing"><summary>对照原轨迹结局与整批统计</summary><div id="result"></div></details>
+<footer>拖动滑块查看当时已完成的决策。点击轮次会同步改变请求上限。G 是四类负载的加速比几何均值，原版为 1×。曲线仅使用当前可见记录，提前结束后沿用最后选择。时间包含同组准备。虚线标签表示缺失组，缺失不计分。D 每次从根独立发出相同请求，服务端随机性未保证。历史截断无法预测改变预算后的新回答或费用。本页不发起请求。<p id="digest"></p></footer>
+</main>
+<script id="source" type="application/json">EVOLAB_COMPARISON_PAYLOAD</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), data=JSON.parse($("source").textContent);
+const names={B:"线性修订",C:"分支搜索",D:"独立采样"};
+const colors={B:"#168068",C:"#96509b",D:"#c9771a"};
+const labels={not_started:"未派发",noise_stop:"同版波动超限",invalid_action:"动作不合规",invalid_parent:"父节点无效",invalid_source:"源码不合规",duplicate:"重复提案",wrong_answer:"错解",repeated_hypothesis:"重复假设",qualified_local:"本机达标",keep_baseline:"保留原版",finish:"主动结束",batch_stopped:"批次停止",truncated:"内容截断",usage_unknown:"用量未知",cancelled:"已取消",time_limit:"时间用尽",runner_unavailable:"执行环境不可用",consecutive_invalid:"连续无效提案",proposal_limit:"提案达上限",request_limit:"请求达上限",token_limit:"Token 达上限",inconclusive:"无法裁决",timeout:"超时",input_mutated:"输入被修改",invalid_length:"返回长度错误",invalid_type:"返回类型错误",runtime_error:"运行异常"};
+const fmt=v=>v==null?"—":v.toFixed(3)+"×",money=v=>v==null?"未知":"¥"+(v/1e6).toFixed(6);
+const show=s=>labels[s]||s,number=n=>n==null?"未知":n.toLocaleString("en-US");
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function button(text,fn,active){const b=el("button",text);b.onclick=fn;b.setAttribute("aria-pressed",active);return b}
+const groups=data.rows.filter(r=>r.position===1).map(r=>data.rows.filter(s=>s.task===r.task&&s.repeat===r.repeat));
+let group=Math.max(0,groups.findIndex(rs=>rs.some(r=>r.curve?.length)));
+let route=groups[group].find(r=>r.strategy==="C"),axis="requests";
+const limit=$("limit");
+limit.max=data.requests.length;limit.value=Math.min(3,data.requests.length);
+$("ticks").replaceChildren(...data.requests.map(n=>el("span",n)));
+$("digest").textContent=data.schema+"　·　"+data.summary_sha256;
+function tip(row){return row.curve?.[Math.min(+limit.value,row.curve.length)-1]}
+function comparable(row,k){
+ return row.status!=="not_started" && (row.status!=="inconclusive" || k<row.curve.length);
+}
+function metric(key,value){const box=el("div");box.append(el("small",key),el("b",value));return box}
+function plot(rows,k){
+ const chart=$("chart");chart.replaceChildren();
+ const valid=rows.filter(r=>comparable(r,k));
+ if(!valid.length){chart.append(el("p","本组没有可比较的路线。"+show(rows[0].reason)+"。","empty"));return}
+ const ticks=axis==="requests"?data.requests.slice(0,k):data[axis];
+ const curves=valid.map(r=>ticks.map(n=>r.curve.slice(0,k).filter(p=>{
+   const used=axis==="requests"?p.turn:p[axis];return used!=null&&used<=n;
+ }).at(-1)?.G??1));
+ const hi=Math.max(2,Math.ceil(Math.max(...curves.flat())));
+ const x=n=>ticks.length===1?265:48+434*(n-ticks[0])/(ticks.at(-1)-ticks[0]),y=n=>206-185*n/hi;
+ function shape(p,tag,attrs,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [a,b] of Object.entries(attrs))e.setAttribute(a,b);if(text!=null)e.textContent=text;p.append(e);return e}
+ const svg=shape(chart,"svg",{viewBox:"-23 0 540 242",role:"img","aria-label":"截至当前请求上限的最佳 G 曲线"});
+ for(let i=0;i<=4;i++){
+   const n=hi*i/4;shape(svg,"line",{x1:44,x2:489,y1:y(n),y2:y(n),stroke:"#e1e8e1"});
+   shape(svg,"text",{x:40,y:y(n)+5,"text-anchor":"end"},n+"×");
+ }
+ for(const n of ticks)shape(svg,"text",{x:x(n),y:231,"text-anchor":"middle"},axis==="tokens"?n/1000+"k":n);
+ valid.forEach((r,i)=>{
+   const color=colors[r.strategy],points=curves[i].map((v,j)=>[x(ticks[j]),y(v)]);
+   shape(svg,"polyline",{points:points.map(p=>p.join(",")).join(" "),stroke:color,"stroke-width":r===route?4:2,fill:"none","stroke-linejoin":"round"});
+   points.forEach(([cx,cy],j)=>{const dot=shape(svg,"circle",{cx,cy,r:4,fill:color});
+     shape(dot,"title",{},r.strategy+" · "+ticks[j]+" · "+fmt(curves[i][j]))});
+ });
+}
+function goToTurn(n){limit.value=n;render();$("flow").lastChild.focus({preventScroll:true})}
+function historyTable(r,steps){
+ const root=$("history");root.replaceChildren();
+ if(!steps.length)return;
+ const table=el("table"),heading=table.createTHead().insertRow();
+ for(const title of ["轮次","当轮结果","保留","累计 Token"])heading.append(el("th",title));
+ const body=table.createTBody();
+ steps.forEach((s,i)=>{
+   const tr=body.insertRow(),point=r.curve[i];
+   tr.insertCell().append(button(s.turn,()=>goToTurn(s.turn),i===steps.length-1));
+   tr.insertCell().textContent=s.G!=null?fmt(s.G):show(s.outcome);
+   tr.insertCell().textContent=s.best;
+   tr.insertCell().textContent=number(point.tokens);
+ });
+ root.append(el("h3",r.strategy+" · 逐轮选择"),table);
+}
+function paintDetail(r,k){
+ const tipNow=tip(r), steps=r.decisions?.slice(0,k)||[], action=steps.at(-1), box=$("detail");
+ $("route").textContent=r.strategy+" · "+names[r.strategy];
+ historyTable(r,steps);
+ $("flow").replaceChildren(...steps.map((s,i)=>button("第 "+s.turn+" 轮",()=>goToTurn(s.turn),i===steps.length-1)));
+ $("progress").textContent=!action?"无调用":steps.length<k?"已停在第 "+steps.length+" 轮":"截至第 "+steps.length+" 轮";
+ box.replaceChildren();
+ if(!action){box.append(el("p",show(r.reason)+"。没有可显示的请求或候选分数。","verdict stop"));return}
+ const s=action, changed=s.prior_best!==s.best;
+ const result=s.reused?"复用 "+s.reused+" 的记录，未重复测量":s.outcome==="wrong_answer"?"未通过正确性检查，不计时":s.node?fmt(s.G):"未创建候选";
+ const decision=comparable(r,k)?(changed?"改选 ":"保留 ")+tipNow.best+"　"+fmt(tipNow.G):"本路线未裁决";
+ box.append(el("div",show(s.outcome)+"　"+result+"　·　"+decision,s.G?"verdict":"verdict stop"));
+ box.append(el("p","可选父节点　"+s.available.join("、")+(s.parent?"　｜　"+s.parent+" → "+s.node:"")+(s.returned?"　主动回退":"")));
+ if(s.example)box.append(el("p","公开反例 "+s.example.id+"　预期 "+JSON.stringify(s.example.expected)+"，得到 "+JSON.stringify(s.example.actual)));
+ if(s.parent_reason)box.append(el("p","选点理由　"+s.parent_reason));
+ if(s.hypothesis)box.append(el("p","优化假设　"+s.hypothesis));
+ if(s.diff!=null){
+   const diff=el("details");diff.id="diff";diff.open=true;
+   diff.append(el("summary","代码差异　"+s.parent+" → "+s.node));
+   const pre=el("pre");pre.tabIndex=0;
+   for(const line of (s.diff||"源码一致").split("\n"))pre.append(el("span",line,line.startsWith("+")?"add":line.startsWith("-")?"remove":""));
+   diff.append(pre);box.append(diff);
+ }
+ box.append(el("p","累计 "+number(tipNow.tokens)+" Token　·　"+money(tipNow.upper_micro_cny)+"　·　"+tipNow.seconds.toFixed(3)+" 秒","note"));
+ const meta=el("details");meta.append(el("summary","查看费用和证据"));
+ for(const line of ["本次费用上界 "+money(s.charge_upper_micro_cny),"事件 "+s.event+" · "+r.run_id,"派发 "+tipNow.dispatch_id,"请求摘要 "+s.request_sha256,s.source_sha256?"源码摘要 "+s.source_sha256:null,s.risk?"模型标注的风险　"+s.risk:null,s.interval?"本机 95% 区间　"+s.interval.map(fmt).join(" – "):null])if(line)meta.append(el("p",line,"note"));
+ box.append(meta);
+}
+function finalView(){
+ const box=$("result");box.replaceChildren();
+ if(!$("closing").open)return;
+ const p=data.prefixes[limit.value-1];
+ box.append(el("h3","与原轨迹最终选择相同　"+p.same+" / "+p.comparable+" 条可比较路线"));
+ const rows=groups[group];
+ for(const r of rows){
+   const point=tip(r);
+   const status=r.selected==null?show(r.reason):"截至当前 "+(point?.best??"n0")+" → 最终 "+r.selected+"　"+fmt(r.selected_G??1)+"　·　"+(r.elapsed_ns/1e9).toFixed(3)+" 秒　·　"+show(r.reason);
+   box.append(el("p",r.strategy+"　"+status));
+ }
+ const table=el("table"),header=table.createTHead().insertRow();
+ for(const h of ["整批策略","错误","反馈修复机会","下一步过门禁"])header.append(el("th",h));
+ const body=table.createTBody();
+ for(const [name,v] of Object.entries(data.repairs)){
+   const tr=body.insertRow();
+   for(const cell of [name,v.errors,v.opportunities,v.next_gate_passes])tr.insertCell().textContent=cell??(name==="D"?"不适用":"—");
+ }
+ box.append(table,el("p","D 的下一次抽样没有上一轮反馈。B 和 C 的相邻结果也无法证明因果关系。","note"),
+   el("p","本批历史派发 "+data.billing.dispatches+" 次　·　结算上界 "+money(data.billing.settled_upper_micro_cny)+"　·　待核 "+money(data.billing.held_micro_cny),"note"));
+}
+function render(){
+ const k=+limit.value, p=data.prefixes[k-1],rows=groups[group];
+ $("current").textContent=k+" 次请求";
+ $("metrics").replaceChildren(metric("可比较位置",p.comparable+" / "+data.rows.length),metric("纳入请求",p.requests),metric("累计 Token",number(p.tokens)),metric("历史费用上界",money(p.upper_micro_cny)));
+ $("groups").replaceChildren(...groups.map((rs,i)=>{
+   const b=button(rs[0].task+" / "+rs[0].repeat,()=>{group=i;route=rs.find(r=>r.strategy===route.strategy);render()},i===group);
+   if(rs.every(r=>r.status==="not_started"))b.className="skip";
+   return b;
+ }));
+ $("title").textContent=route.task+" · 第 "+route.repeat+" 组";
+ $("tabs").replaceChildren(...Object.entries({requests:"请求",tokens:"Token",seconds:"秒"}).map(([key,name])=>button(name,()=>{axis=key;render()},axis===key)));
+ plot(rows,k);
+ $("routes").replaceChildren(...[...rows].sort((a,b)=>a.strategy.localeCompare(b.strategy)).map(r=>{
+   const b=button("",()=>{route=r;render()},route===r),mark=el("i",null,"swatch"),left=el("span",r.strategy+" "+names[r.strategy]);
+   mark.style.background=colors[r.strategy];left.prepend(mark);const point=tip(r);
+   b.append(left,el("span",!comparable(r,k)?show(r.reason):point?point.best+"　"+fmt(point.G)+" · "+point.turn+" 次":"无请求"));return b;
+ }));
+ const controls=data.controls[group]?.loads;
+ $("controls").textContent=controls?"同版控制相对四分位距　"+Object.entries(controls).map(([name,v])=>name+" "+(v.relative_iqr*100).toFixed(1)+"%"+(v.stable?"":"（超限）")).join(" · "):"本组未开始控制";
+ paintDetail(route,k);finalView();
+}
+limit.oninput=render;$("closing").ontoggle=finalView;render();
+</script></body></html>

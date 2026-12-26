@@ -1,0 +1,69 @@
+"""Container-only timing worker. Exactly one module set per persistent side."""
+import contextlib
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+
+def receive():
+    line = sys.stdin.buffer.readline(4194306)
+    if not line:
+        return None
+    if len(line) > 4194305 or not line.endswith(b"\n"):
+        raise ValueError("frame")
+    return json.loads(line)
+
+
+def serve(folder, output):
+    job = receive()["source"]
+    for module, text in job["project"]["modules"].items():
+        if not module.isidentifier():
+            raise ValueError("module name")
+        path = folder / (module + ".py")
+        with path.open("x", encoding="utf8", newline="") as f:
+            f.write(text)
+        path.chmod(0o400)
+    folder.chmod(0o500)
+    sys.path.insert(0, str(folder))
+
+    def resolve(key):
+        return getattr(importlib.import_module(key[0]), key[1])
+
+    workload = resolve(job["project"]["workload"])
+    fn = resolve(job["target"])
+    jobs = job["inputs"]
+    print('{"status":"ready"}', file=output, flush=True)
+    while (command := receive()) is not None:
+        name = command["load"]
+        n = command["repeats"]
+        if type(n) is not int or not 1 <= n <= 8 or name not in jobs:
+            raise ValueError("unexpected workload")
+        results = []
+        if name == "report":
+            for _ in range(n):
+                results.append(workload())
+        else:
+            a, b = jobs[name]
+            for _ in range(n):
+                x, y = a.copy(), b.copy()
+                values = fn(x, y)
+                if type(values) is not list or x != a or y != b:
+                    raise ValueError("invalid result or mutation")
+                results.append(values.copy())
+        print(json.dumps(results, allow_nan=False, separators=(",", ":")),file=output,flush=True)
+
+
+if __name__ == "__main__":
+    if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and
+            sys.platform == "linux" and os.getuid() == 65534):
+        raise SystemExit(2)
+    with tempfile.TemporaryDirectory(dir="/tmp") as td:
+        folder = Path(td)
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                serve(folder, sys.__stdout__)
+        finally:
+            folder.chmod(0o700)

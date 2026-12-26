@@ -1,0 +1,96 @@
+{
+  "version": "0.2-draft",
+  "common": {
+    "input_format": "two_json_arrays",
+    "integer_input": {
+      "min": -2147483648,
+      "max": 2147483647,
+      "allow_bool": false
+    },
+    "input_mutation": false,
+    "query_argument": 1,
+    "output": {
+      "type": "list",
+      "items": "strict_int",
+      "length": "query_count",
+      "order": "query_order",
+      "overflow": "unbounded"
+    },
+    "sizes": [
+      "primary_count",
+      "query_count"
+    ],
+    "valid_inputs_only": true
+  },
+  "arguments": {
+    "T01": {
+      "values": {
+        "items": "integer"
+      },
+      "ranges": {
+        "items": "integer_pair",
+        "bounds": "0 <= start <= end <= len(values)",
+        "interval": "[start,end)"
+      }
+    },
+    "T02": {
+      "keys": {
+        "items": "integer",
+        "min": -1000000000,
+        "max": 1000000000
+      },
+      "distances": {
+        "items": "integer",
+        "min": 0
+      }
+    },
+    "T03": {
+      "words": {
+        "items": "string",
+        "alphabet": "a-z",
+        "min_length": 0,
+        "max_length": 64
+      },
+      "prefixes": {
+        "items": "string",
+        "alphabet": "a-z",
+        "min_length": 0,
+        "max_length": 64
+      }
+    },
+    "T04": {
+      "edges": {
+        "items": "integer_pair",
+        "min": 0,
+        "directed": true,
+        "self_loops": true,
+        "parallel_edges": true
+      },
+      "targets": {
+        "items": "integer",
+        "min": 0
+      }
+    },
+    "T05": {
+      "coins": {
+        "items": "integer",
+        "min": 1,
+        "unique": true
+      },
+      "totals": {
+        "items": "integer",
+        "min": 0,
+        "max": 512
+      }
+    },
+    "T06": {
+      "sorted_values": {
+        "items": "integer",
+        "order": "nondecreasing"
+      },
+      "targets": {
+        "items": "integer"
+      }
+    }
+  }
+}

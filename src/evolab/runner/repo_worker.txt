@@ -1,0 +1,90 @@
+"""Container-only worker draft. One process and one phase per request."""
+import contextlib
+import cProfile
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+def check_tests(project, sink):
+    cases = []
+    for name in project["tests"]:
+        suite = unittest.defaultTestLoader.loadTestsFromName(name)
+        result = unittest.TextTestRunner(stream=sink).run(suite)
+        passed = (result.wasSuccessful() and not result.skipped and not result.expectedFailures
+                  and not result.unexpectedSuccesses and result.testsRun > 0)
+        cases.append(dict(module=name, tests=result.testsRun, passed=passed))
+    return cases
+
+
+def evaluate(job, folder, sink):
+    project = job["project"]
+    for name, text in project["modules"].items():
+        if not name.isidentifier():
+            raise ValueError("module")
+        path = folder / (name+".py")
+        with path.open("x", encoding="utf8", newline="") as file:
+            file.write(text)
+        path.chmod(0o400)
+    folder.chmod(0o500)
+    sys.path.insert(0, str(folder))
+    action = job["action"]
+    if action == "tests":
+        return check_tests(project, sink)
+    if action == "contract":
+        module, name = job["target"]
+        fn = getattr(importlib.import_module(module), name)
+        rows, previous = [], []
+        for a, b in job["cases"]:
+            previous.append((a,b,a.copy(),b.copy()))
+            value = fn(a,b)
+            if type(value) is not list or len(value)>4096 or any(type(v) is not int for v in value):
+                raise TypeError("expected list[int]")
+            rows.append(value.copy())
+            if any(x!=sx or y!=sy or any(type(v) is not int for v in x+y) for x,y,sx,sy in previous):
+                raise ValueError("input changed")
+        return rows
+    module, name = project["workload"]
+    workload = getattr(importlib.import_module(module), name)
+    if action == "profile":
+        stats = cProfile.Profile()
+        result = stats.runcall(workload)
+        rows = []
+        for module, name in job["candidates"]:
+            fn = getattr(importlib.import_module(module), name)
+            record = next((row for row in stats.getstats() if row.code is fn.__code__), None)
+            rows.append(dict(target=[module,name], calls=record.callcount if record else 0,
+                             own_ns=round(record.inlinetime*10**9) if record else 0,
+                             cumulative_ns=round(record.totaltime*10**9) if record else 0))
+        return dict(output=result, rows=rows)
+    if action != "workload":
+        raise ValueError("unknown phase")
+    return workload()
+
+
+def main():
+    if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            and sys.platform=="linux" and os.getuid()==65534):
+        raise SystemExit(2)
+    job = json.loads(sys.stdin.buffer.read(4194305))
+    try:
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp, open(os.devnull,"w") as sink:
+            folder = Path(tmp)
+            try:
+                with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+                    value = evaluate(job, folder, sink)
+                answer = dict(status="ok",value=value)
+            finally:
+                folder.chmod(0o700)
+        data = json.dumps(answer, allow_nan=False)
+    except BaseException as exc:
+        data = json.dumps(dict(status="error",error=type(exc).__name__))
+    print(data)
+
+
+if __name__ == "__main__":
+    main()

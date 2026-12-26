@@ -1,0 +1,27 @@
+"""Controlled harness loaded in the container, separate from the unmodified upstream tests."""
+import roman
+
+
+def encode_then_parse():
+    return [roman.fromRoman(roman.toRoman(n)) for n in range(5000)]
+
+
+def parse_many(strings, ignored):
+    return [roman.fromRoman(s) for s in strings]
+
+
+def describe(value, special):
+    try:
+        result=roman.fromRoman(value,special)
+        return [type(result).__name__,result]
+    except Exception as exc:
+        return [type(exc).__name__,str(exc)]
+
+
+def coverage():
+    encoded=[roman.toRoman(i) for i in range(5000)]
+    edge=["N","n","",None,"IIII","VX","M"*5,"IC","XLX","IX\n","\n","N\n","  I",
+          "iv ","iV","IX\n\n","MCMXCIV","IL","XCIX","0","I I",False,0,1.25,b"X","字"]
+    return dict(uppercase=encoded,lower=[roman.fromRoman(s.lower()) for s in encoded],
+                upper=[roman.fromRoman(s) for s in encoded],
+                boundary=[describe(s,flag) for flag in (True,False) for s in edge])
