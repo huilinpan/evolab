@@ -1,12 +1,23 @@
-# EvoLab · Python 代码优化与评测
+# EvoLab · Python 代码优化与评测 Agent
 
-代码改得更快了，结果还对吗？一次跑得快，换一组输入还能复现吗？EvoLab 把每次改动放进版本树，先查错，再用相同负载对比基线和候选版本。每个节点都能回看代码差异、验证结果和保留原因。
+**[▶ 在线回放](https://huilinpan.github.io/evolab/)**　·　[下载离线版](https://github.com/huilinpan/evolab/raw/refs/heads/main/docs/index.html)　·　[工程实现](#工程实现)　·　[验证报告](examples/20261218T140924673006Z-4cce17fb/report.md)
 
-**[下载单文件交互演示](https://github.com/huilinpan/evolab/raw/refs/heads/main/docs/index.html)** · [查看验证报告](examples/20261218T140924673006Z-4cce17fb/report.md) · [搜索实现](src/evolab/agent/search.py) · [评测实现](src/evolab/evaluator/paired.py)
+优化一个 Python 函数时，Agent 发出六次请求，为什么保留第五次提出的版本？EvoLab 用版本树记录每次改动，先在隔离环境里验证答案，再让候选与原版在相同输入上交替运行。
 
-将 `docs/index.html` 保存到本地，用浏览器打开，点击「播放案例」。页面内置 21 条搜索轨迹、123 次请求的历史记录，无需安装依赖或连接模型。
+[![版本树搜索、AST 检查、Docker 沙箱和配对复测。点击打开 D03 文档词频案例。](docs/overview.png)](https://huilinpan.github.io/evolab/)
 
-![文档词频任务的第 5 次请求，从 n1 分支产生 n4，可对照代码改动与复测结果](docs/replay.png)
+**21 条搜索轨迹 · 123 次模型请求 · 1,051 项本地测试通过**。轨迹来自历史开发集，在线演示直接回放已有记录，无需登录、安装 Docker 或调用模型。
+
+## 2 分钟演示
+
+| 时间 | 操作 | 看什么 |
+| --- | --- | --- |
+| 0:00–0:30 | 打开[演示](https://huilinpan.github.io/evolab/)，点「播放案例」 | 文档词频任务共发出 6 次请求。观察当前保留版本何时改变。 |
+| 0:30–1:00 | 点第 5 次请求，或搜索 `D03 #84` | 从 n1 分出 n4。对照代码差异，查看 4 组负载上的复测结果。 |
+| 1:00–1:30 | 切换「错答」和「复用」 | 查看哪条输入暴露了错误，以及相同源码为何不再计时。 |
+| 1:30–2:00 | 在「预算对照」里将上限从 6 调至 5 | 回放的请求总数从 123 降到 103。21 条轨迹中，19 条仍选中同一版本。 |
+
+[![第 5 次请求的版本树、代码差异与复测结果](docs/replay.png)](https://huilinpan.github.io/evolab/)
 
 ## 从一次回退看分支搜索
 
