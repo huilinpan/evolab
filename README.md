@@ -38,7 +38,21 @@ python -m pytest -q -m "not docker"
 
 - **验证报告**会校验随仓库提供的 D01 历史记录。15 个手写候选在 133 组输入上得到预期分类，其中 5 个可进入计时，包含基线和重复对照。该样例只验证正确性与执行边界。
 - **仓库检查**会读取示例项目并列出可评测对象。可对照 [示例项目](plans/repo-sample) 查看输入和约束。
-- **容器复测**需要控制端 Python 3.12.14、本地 Linux Docker 引擎和[指定摘要的镜像](src/evolab/runner/image.txt)。先运行 `python -m evolab doctor` 检查环境，再运行 `python -m pytest -q -m docker`。环境不满足时，执行器不会改在宿主机运行候选。
+
+### 可选的 Docker 集成测试
+
+使用控制端 Python 3.12.14、本地 Linux Docker 引擎和[指定摘要的镜像](src/evolab/runner/image.txt)。以下为 PowerShell 命令。镜像已在本地时可跳过第一行。确认 `doctor` 返回 `ready` 后再运行测试。
+
+```powershell
+docker pull (Get-Content src/evolab/runner/image.txt)
+python -m evolab doctor
+$env:EVOLAB_DOCKER_TESTS = "1"
+python -m pytest -q -m docker
+```
+
+在 Bash 中可用 `export EVOLAB_DOCKER_TESTS=1` 启用容器测试。未设置该变量时，pytest 会跳过这组测试。环境不满足时，执行器不会改在宿主机运行候选。
+
+本地验证通过 **1,011 项非容器测试**和 **40 项 Docker 集成测试**。后者覆盖手写候选的正确性、超时与输出限制、隔离环境和容器清理等行为。
 
 ## 数据与范围
 
