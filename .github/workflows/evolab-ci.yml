@@ -19,7 +19,28 @@ jobs:
       - name: Install EvoLab with test extras
         run: python -m pip install -e ".[web,test]"
       - name: Run non-docker correctness regression
-        run: python -m pytest -q -m "not docker" -rs --tb=short
+        run: python -m pytest -q -m "not docker" -rs --tb=short --junitxml="$RUNNER_TEMP/evolab.xml"
+      - name: Annotate failed tests without publishing arguments or logs
+        if: failure()
+        shell: python
+        run: |
+          from pathlib import Path
+          import os, re
+          from xml.etree import ElementTree
+          report = Path(os.environ["RUNNER_TEMP"]) / "evolab.xml"
+          if report.exists():
+              errors = set()
+              for case in ElementTree.parse(report).iter("testcase"):
+                  for node in case:
+                      if node.tag not in {"failure", "error"}:
+                          continue
+                      test = case.get("classname", "") + "." + case.get("name", "").split("[")[0]
+                      loc = re.findall(r"((?:tests|src/evolab)/[\w/]+\.py:\d+)", node.text or "")
+                      kind = re.search(r"\b[A-Za-z]+(?:Error|Exception)\b", node.get("message", ""))
+                      label = kind[0] if kind else node.tag
+                      errors.add(re.sub(r"[^a-zA-Z0-9_./: -]", "", f"{test} {label} {loc[-1] if loc else ''}"))
+              for line in sorted(errors)[:8]:
+                  print("::error::" + line)
       - name: Run ordinary CI contract & second-project check
         run: |
           python -m evolab memory-exp --out runs/ci-memory
