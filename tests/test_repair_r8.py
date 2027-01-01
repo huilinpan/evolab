@@ -109,6 +109,18 @@ def test_undecodable_nested_frame_is_protocol_rejection():
         client._rpc({})
 
 
+def test_rpc_requires_an_object_and_limits_depth_even_when_json_decodes():
+    def reply(depth):
+        return b'{"rows":' + b"[" * (depth - 1) + b"]" * (depth - 1) + b"}\n"
+
+    value, _ = controlled("open", reply(stream.MAX_REPLY_DEPTH))._rpc({})
+    assert "rows" in value
+    for frame in (b"[]\n", reply(stream.MAX_REPLY_DEPTH + 1)):
+        with pytest.raises(stream.Rejected, match="invalid protocol frame") as error:
+            controlled("open", frame)._rpc({})
+        assert error.value.code == "protocol_error"
+
+
 @pytest.mark.parametrize("where", ["start", "exit"])
 def test_process_and_removal_errors_both_survive(monkeypatch, where):
     class Proc:

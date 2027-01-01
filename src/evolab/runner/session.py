@@ -16,6 +16,7 @@ from evolab.runner.docker import (
 )
 
 LOG_DRAIN_SECONDS = 5
+MAX_REPLY_DEPTH = 64
 
 
 class Rejected(Exception):
@@ -28,6 +29,22 @@ class Rejected(Exception):
 
 class CleanupFailure(Unavailable):
     """No further measurements may start after an unconfirmed cleanup."""
+
+
+def _validate_reply(reply):
+    """Enforce the worker protocol independently of the platform JSON recursion limit."""
+    if not isinstance(reply, dict):
+        raise Rejected("protocol_error", "invalid protocol frame")
+    stack = [iter(reply.values())]
+    while stack:
+        for item in stack[-1]:
+            if isinstance(item, (list, dict)):
+                if len(stack) >= MAX_REPLY_DEPTH:
+                    raise Rejected("protocol_error", "invalid protocol frame")
+                stack.append(iter(item.values() if isinstance(item, dict) else item))
+                break
+        else:
+            stack.pop()
 
 
 @contextmanager
@@ -81,7 +98,9 @@ class Session:
             decoded = json.loads(frame)
         except (ValueError, RecursionError) as exc:
             raise Rejected("protocol_error", "invalid protocol frame") from exc
-        return decoded, perf_counter_ns() - start
+        elapsed = perf_counter_ns() - start
+        _validate_reply(decoded)
+        return decoded, elapsed
 
     def request(self, request):
         if self.log_exceeded.is_set():
