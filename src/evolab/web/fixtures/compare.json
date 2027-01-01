@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "spec_sha256": "136e6e108ead1ce45fd74265a535fdb569c720cee593a7c46e0460f2a2f90d89",
+  "steps": [
+    {
+      "operation": "generate",
+      "parent_sha256": null,
+      "response": {
+        "source": "def unique_strings(words):\n    return sorted(set(words))\n"
+      }
+    },
+    {
+      "operation": "repair",
+      "parent_sha256": "1ac3587c66b2df514407cb2019b7512713dc3a056b293713ba366128aac7ef56",
+      "response": {
+        "source": "def unique_strings(words):\n    seen=[]\n    for word in words:\n        if word not in seen: seen.append(word)\n    return seen\n"
+      }
+    },
+    {
+      "operation": "generate",
+      "parent_sha256": null,
+      "response": {
+        "source": "# Independent sample\ndef unique_strings(words):\n    seen=[]\n    for word in words:\n        if word not in seen: seen.append(word)\n    return seen\n"
+      }
+    },
+    {
+      "operation": "search",
+      "parent_sha256": "a56c20a5e850c814fb8e4194d9299302c283ff9498afaf384d111abf665bfc6f",
+      "response": {
+        "source": "def unique_strings(words: list[str]) -> list[str]:\n    return list(dict.fromkeys(words))\n"
+      }
+    }
+  ]
+}

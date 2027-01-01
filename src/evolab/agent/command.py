@@ -12,6 +12,7 @@ from evolab.agent.model import RecordedAdapter
 from evolab.agent.recovery import resume
 from evolab.agent.scheduler import schedule
 from evolab.agent.search import STRATEGIES, Budget, run
+from evolab.agent import stopping as stopping_replay
 from evolab.agent.storage import Recorder, database
 from evolab.benchmarks.tasks import TASKS
 
@@ -33,6 +34,10 @@ def configure(commands):
     restart.add_argument("--runs-dir", type=Path)
     restart.add_argument("--review", help="acknowledge the specific unconfirmed operation")
     restart.add_argument("--cancel-file", type=Path)
+    stop = commands.add_parser("stopping", help="offline early-stopping prefix replay from a gallery snapshot")
+    stop.add_argument("--snapshot", type=Path, default=Path("docs/index.html"),
+                      help="gallery HTML or snapshot JSON file (read-only)")
+    stop.add_argument("--out", type=Path, required=True, help="new output directory for summary.json, routes.csv, report.html")
     batch.add_argument("--tasks", nargs="+", choices=tuple(TASKS), required=True)
     for cmd, default in ((parser, "AB"), (batch, "B")):
         cmd.add_argument("--strategy", choices=STRATEGIES, default=default)
@@ -83,7 +88,22 @@ def _restart(args):
     return 0 if record["result"]["status"] == "completed" else 2
 
 
+def _stopping(args):
+    payload = stopping_replay.export(args.snapshot, args.out)
+    ov = payload["overview"]
+    print(f"planned={ov['planned_slots']} started={ov['started_routes']} not_started={ov['not_started_slots']} "
+          f"requests={ov['total_requests']} tokens={ov['total_tokens']}")
+    for p in payload["policies"]:
+        loss = "—" if p["max_relative_g_loss"] is None else f"{p['max_relative_g_loss']:.2%}"
+        print(f"{p['id']:8s} | requests={p['requests']:3d} | tokens={p['tokens']:6d} | "
+              f"same={p['same_best_count']}/{p['started_routes']} | max_g_loss={loss}")
+    print(args.out / "report.html")
+    return 0
+
+
 def execute(args):
+    if args.command == "stopping":
+        return _stopping(args)
     if args.command == "resume":
         try:
             return _restart(args)

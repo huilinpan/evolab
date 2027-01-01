@@ -1,0 +1,37 @@
+{
+  "task": "collapse_runs",
+  "example_origin": "user",
+  "examples": [
+    {
+      "events": [
+        -3,
+        -3,
+        9,
+        9,
+        -3
+      ],
+      "expected": [
+        -3,
+        9,
+        -3
+      ]
+    },
+    {
+      "events": [
+        0,
+        0,
+        -1,
+        2,
+        2,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        -1,
+        2,
+        0
+      ]
+    }
+  ]
+}

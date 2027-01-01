@@ -1,0 +1,13 @@
+{
+  "src/freight/shipping.py": [
+    {
+      "before": "from .packing import cartons as required",
+      "after": "from .packing import cartons as required\nfrom .pooling import pooled"
+    },
+    {
+      "before": "for destination, pieces in orders:",
+      "after": "for destination, pieces in pooled(orders):"
+    }
+  ],
+  "src/freight/pooling.py": "def pooled(orders):\n    groups = {}\n    for destination, pieces in orders:\n        groups[destination] = groups.get(destination, 0) + pieces\n    return list(groups.items())\n"
+}

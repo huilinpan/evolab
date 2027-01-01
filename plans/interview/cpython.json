@@ -1,0 +1,59 @@
+{
+  "schema": "cpython-changelog-v1",
+  "url": "https://docs.python.org/release/3.12.0/whatsnew/changelog.html",
+  "retrieved": "2026-12-30",
+  "project": "python/cpython",
+  "windows": [
+    {
+      "id": "W1",
+      "release": "Python 3.12.0 release candidate 2",
+      "sections": {
+        "Windows": [
+          "107565",
+          "106242",
+          "106844"
+        ],
+        "macOS": [
+          "107565"
+        ],
+        "Tools/Demos": [
+          "107565",
+          "95065"
+        ]
+      },
+      "positions": [
+        1,
+        2,
+        3,
+        6
+      ],
+      "expected": [
+        "107565",
+        "106242",
+        "106844",
+        "95065"
+      ]
+    },
+    {
+      "id": "W2",
+      "release": "Python 3.12.0 final",
+      "sections": {
+        "Windows": [
+          "109991"
+        ],
+        "macOS": [
+          "109991"
+        ],
+        "Tools/Demos": [
+          "109991"
+        ]
+      },
+      "positions": [
+        1
+      ],
+      "expected": [
+        "109991"
+      ]
+    }
+  ]
+}

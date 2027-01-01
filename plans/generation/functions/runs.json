@@ -1,0 +1,50 @@
+{
+  "version": "python-function-v1",
+  "entry": "count_runs",
+  "parameters": [
+    {
+      "name": "events",
+      "type": "list[int]"
+    }
+  ],
+  "result": "list[list[int]]",
+  "requirement": "按原顺序统计每段连续相同的整数，返回编号与次数。",
+  "assumptions": [
+    "空列表返回空列表。",
+    "允许负数，非相邻的相同编号分开计数。"
+  ],
+  "mutate_inputs": false,
+  "reference": "runs-v1",
+  "examples": [
+    {
+      "inputs": {
+        "events": [
+          7,
+          7,
+          2,
+          7
+        ]
+      },
+      "expected": [
+        [
+          7,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          7,
+          1
+        ]
+      ]
+    },
+    {
+      "inputs": {
+        "events": []
+      },
+      "expected": []
+    }
+  ]
+}

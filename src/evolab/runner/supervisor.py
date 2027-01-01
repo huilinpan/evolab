@@ -12,6 +12,7 @@ from uuid import uuid4
 from evolab.runner import docker
 
 WORKER = Path(__file__).with_name("repo_live.txt").read_text("utf8")
+PROJECT_WORKER = Path(__file__).with_name("project_live.txt").read_text("utf8")
 OBSERVE = Path(__file__).with_name("resource_window.txt").read_text("utf8")
 OPTIONS = [o for o in docker.OPTIONS if not o.startswith("--label=")] + ["--label=evolab.scope=repo"]
 ID = re.compile(r"[a-f0-9]{64}")
@@ -98,11 +99,15 @@ def _find(name,scope="repo"):
     return value
 
 
-def run(payload, image_id, *, observe=False):
+def run(payload, image_id, *, observe=False, project=False):
     if len(payload)>docker.PROTOCOL_BYTES:
         raise ValueError("oversized repository input")
     name = "evolab-repo-"+uuid4().hex
     options,worker,scope=(docker.OPTIONS,OBSERVE,"d01") if observe else (OPTIONS,WORKER,"repo")
+    if project:
+        if observe:
+            raise ValueError("choose one isolated worker")
+        worker = PROJECT_WORKER
     cid = None
     result = dict(name=name,instance=None,image_id=None,state=None,exchange=None,
                   cleanup_instance=None,removed=False,failure=None)

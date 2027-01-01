@@ -1,0 +1,640 @@
+{
+  "generation": {
+    "N2": {
+      "prompt": "排除取消订单，按净消费额取前 2 名，同额按客户编号升序。",
+      "file": "runs/audit-v3/generation-final/N2/report.json",
+      "sha": "8e95b7edc30f4de0e47dc3decd560a427c3ea5bba0ee030b442b8f7eea1b4fa3",
+      "status": "verified",
+      "metric": "net",
+      "k": 2,
+      "static": {
+        "passed": true,
+        "ast_sha256": "325836ff30614be3d847aa6a8499f249b1bb5a6675979c90b41fe1e1128c711a"
+      },
+      "public_summary": {
+        "status": "passed",
+        "passed": 6,
+        "total": 6
+      },
+      "properties": {
+        "status": "passed",
+        "passed": 18,
+        "total": 18
+      },
+      "holdout": {
+        "status": "passed",
+        "passed": 128,
+        "total": 128
+      },
+      "candidate": {
+        "id": "candidate-1",
+        "sha256": "bcd427b6f72b24f8e8c440dc8eecff1776fdbfbe97942ddbddd627470eb8e68c",
+        "origin": "rule_codegen",
+        "parent": null,
+        "action": "generate",
+        "attempt": 1
+      },
+      "spec_sha256": "4759d3df5b1cb52b14299182e3edcf1e6f08ae022795a19ef2fd09b1ac0caa78",
+      "oracle_version": "scan-per-customer-v1",
+      "code": "def rank_customers(orders, customers) -> list[int]:\n    totals = {customer: 0 for customer in customers}\n    for customer, cents, status in orders:\n        if customer in totals and status != \"cancelled\":\n            totals[customer] += cents\n    ranked = sorted(totals, key=lambda customer: (-totals[customer], customer))\n    return ranked[:2]\n",
+      "samples": [
+        {
+          "id": "A",
+          "expected": [
+            1,
+            3
+          ],
+          "actual": [
+            1,
+            3
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "B",
+          "expected": [
+            2,
+            5
+          ],
+          "actual": [
+            2,
+            5
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "C",
+          "expected": [
+            3,
+            2
+          ],
+          "actual": [
+            3,
+            2
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "D",
+          "expected": [
+            4,
+            7
+          ],
+          "actual": [
+            4,
+            7
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "E",
+          "expected": [],
+          "actual": [],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "F",
+          "expected": [
+            8,
+            5
+          ],
+          "actual": [
+            8,
+            5
+          ],
+          "status": "passed",
+          "mutated": false
+        }
+      ]
+    },
+    "P2": {
+      "prompt": "排除取消订单，按实付总额排名，不扣退款，取前 2 名，同额按客户编号升序。",
+      "file": "runs/audit-v3/generation-final/P2/report.json",
+      "sha": "ab3ecf34cc9afd66c79efd172d4be20045f917e837d067d683f75a1048999cb7",
+      "status": "verified",
+      "metric": "paid",
+      "k": 2,
+      "static": {
+        "passed": true,
+        "ast_sha256": "92ae30537a7fada0e8db1dfa7ef0f294b751e49a14b5c5e142b3270f90cf9572"
+      },
+      "public_summary": {
+        "status": "passed",
+        "passed": 6,
+        "total": 6
+      },
+      "properties": {
+        "status": "passed",
+        "passed": 18,
+        "total": 18
+      },
+      "holdout": {
+        "status": "passed",
+        "passed": 128,
+        "total": 128
+      },
+      "candidate": {
+        "id": "candidate-1",
+        "sha256": "4ed8f89b74d08d6a68254127707eb06549b9c5fd266b46874b7a0a68847b4533",
+        "origin": "rule_codegen",
+        "parent": null,
+        "action": "generate",
+        "attempt": 1
+      },
+      "spec_sha256": "6b7c7819a0740363ea474ec7aca8746f1c5daeb5efa90193c4cb5663db465560",
+      "oracle_version": "scan-per-customer-v1",
+      "code": "def rank_customers(orders, customers) -> list[int]:\n    totals = {customer: 0 for customer in customers}\n    for customer, cents, status in orders:\n        if customer in totals and status == \"paid\":\n            totals[customer] += cents\n    ranked = sorted(totals, key=lambda customer: (-totals[customer], customer))\n    return ranked[:2]\n",
+      "samples": [
+        {
+          "id": "A",
+          "expected": [
+            1,
+            2
+          ],
+          "actual": [
+            1,
+            2
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "B",
+          "expected": [
+            2,
+            5
+          ],
+          "actual": [
+            2,
+            5
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "C",
+          "expected": [
+            3,
+            1
+          ],
+          "actual": [
+            3,
+            1
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "D",
+          "expected": [
+            4,
+            7
+          ],
+          "actual": [
+            4,
+            7
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "E",
+          "expected": [],
+          "actual": [],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "F",
+          "expected": [
+            8,
+            5
+          ],
+          "actual": [
+            8,
+            5
+          ],
+          "status": "passed",
+          "mutated": false
+        }
+      ]
+    },
+    "N4": {
+      "prompt": "排除取消订单，按净消费额取前 4 名，同额按客户编号升序。",
+      "file": "runs/audit-v3/generation-final/N4/report.json",
+      "sha": "b29356eaf35b5932e6b4427f7353dfb203bdc8a4825bafb522a01826396752ed",
+      "status": "verified",
+      "metric": "net",
+      "k": 4,
+      "static": {
+        "passed": true,
+        "ast_sha256": "e36e419b3fd9d380adbda325457b9f668c08a8f540a4370281b61b9249aba92a"
+      },
+      "public_summary": {
+        "status": "passed",
+        "passed": 6,
+        "total": 6
+      },
+      "properties": {
+        "status": "passed",
+        "passed": 18,
+        "total": 18
+      },
+      "holdout": {
+        "status": "passed",
+        "passed": 128,
+        "total": 128
+      },
+      "candidate": {
+        "id": "candidate-1",
+        "sha256": "6d384b23cdeed25726107f937b7205e22197834eaa437cc6a7046e6680da13a7",
+        "origin": "rule_codegen",
+        "parent": null,
+        "action": "generate",
+        "attempt": 1
+      },
+      "spec_sha256": "fb28f0cb826b15134d2bb4e6e2ba7eec036ec4dc99f7a7fda9ce22ed7b315b9e",
+      "oracle_version": "scan-per-customer-v1",
+      "code": "def rank_customers(orders, customers) -> list[int]:\n    totals = {customer: 0 for customer in customers}\n    for customer, cents, status in orders:\n        if customer in totals and status != \"cancelled\":\n            totals[customer] += cents\n    ranked = sorted(totals, key=lambda customer: (-totals[customer], customer))\n    return ranked[:4]\n",
+      "samples": [
+        {
+          "id": "A",
+          "expected": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "actual": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "B",
+          "expected": [
+            2,
+            5,
+            8
+          ],
+          "actual": [
+            2,
+            5,
+            8
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "C",
+          "expected": [
+            3,
+            2,
+            4,
+            1
+          ],
+          "actual": [
+            3,
+            2,
+            4,
+            1
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "D",
+          "expected": [
+            4,
+            7,
+            9
+          ],
+          "actual": [
+            4,
+            7,
+            9
+          ],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "E",
+          "expected": [],
+          "actual": [],
+          "status": "passed",
+          "mutated": false
+        },
+        {
+          "id": "F",
+          "expected": [
+            8,
+            5,
+            4
+          ],
+          "actual": [
+            8,
+            5,
+            4
+          ],
+          "status": "passed",
+          "mutated": false
+        }
+      ]
+    },
+    "Q1": {
+      "prompt": "排除取消订单，帮我排一下客户消费榜，同额按客户编号升序。",
+      "file": "runs/audit-v3/generation-final/Q1/report.json",
+      "sha": "fdf0a1bdbac0f486a6236c7c37d9ab8cfe11e88756812e3cb8bd23e76cb64bbc",
+      "status": "needs_clarification",
+      "questions": [
+        "按扣除退款后的净额，还是不扣退款的实付总额排名？",
+        "取前几名？请指定 1 至 100 的一个整数。"
+      ]
+    }
+  },
+  "orders": [
+    [
+      1,
+      700,
+      "paid"
+    ],
+    [
+      2,
+      600,
+      "paid"
+    ],
+    [
+      2,
+      -350,
+      "refund"
+    ],
+    [
+      3,
+      400,
+      "paid"
+    ],
+    [
+      4,
+      999,
+      "cancelled"
+    ],
+    [
+      9,
+      1200,
+      "paid"
+    ]
+  ],
+  "customers": [
+    4,
+    3,
+    1,
+    2
+  ],
+  "cases": {
+    "stock": {
+      "name": "库存查询",
+      "title": "为什么要保留原版？",
+      "intro": "人工构造的退化案例。两项原始比值都用原版耗时除以候选耗时。入口取倒数，得到用户等待时间变为原来的 2.82 倍。",
+      "items": [
+        {
+          "label": "复测中位数与最终决定",
+          "file": "runs/platform/v42/EV-P23/project-test/installed/regression/run/report.json",
+          "field": "timing.retest.loads 与顶层判定",
+          "sha": "d8333e83813b5411412f90b545faa29bc31cc305acff809fc8caf4d01584b558",
+          "date": "2026-12-30",
+          "raw": "{\"function\": {\"median\": 6.485676789107562}}\n{\"report\": {\"median\": 0.3544695070217232}}\n{\"functional\": true, \"decision\": \"keep_original\", \"reason\": \"entry_speedup_insufficient\", \"auto_apply\": false}"
+        },
+        {
+          "label": "整批查询量",
+          "file": "runs/platform/v42/EV-P23/project-test/installed/regression/loads.json",
+          "field": "loads.report.args[1] 的长度、前后 4 项",
+          "sha": "5d8c824517a52319bfae1cecc82d14a02c5b762a4db9c919ee5e09e3536cd8c1",
+          "date": "2026-12-30",
+          "raw": "{\"count\": 320, \"first\": [0, 1, 2, 3], \"last\": [14, 15, 16, 17]}"
+        },
+        {
+          "label": "入口超过 300 项后逐条调用，每次重建计数表",
+          "file": "runs/platform/v42/EV-P23/project-test/installed/regression/changes.json",
+          "field": "catalog.py 与 tally.py 各自第 2 处的 after",
+          "sha": "139d9dd2e8975bb700aaa11c0cda8a14c562cf4e234084cd9ecee6f1cc5675b4",
+          "date": "2026-12-30",
+          "raw": "    values = [counts(items, [q])[0] for q in queries] if len(queries) > 300 else counts(items, queries)\n    return with_totals(values, queries, len(items))\n    table = Counter(items)\n    return [table[query] for query in queries]"
+        },
+        {
+          "label": "配对复测的原始比值",
+          "file": "runs/platform/v42/EV-P23/project-test/installed/regression/run/report.json",
+          "field": "timing.retest.loads.*.ratios",
+          "sha": "d8333e83813b5411412f90b545faa29bc31cc305acff809fc8caf4d01584b558",
+          "date": "2026-12-30",
+          "raw": "{\"function\": [6.284319208431921, 6.394503074144824, 6.5768505040703005, 6.831129062352515, 6.140722215444675, 6.319154005263101, 6.657785231382003, 6.754244057194929, 5.7713787411048205, 6.925008546477297]}\n{\"report\": [0.3519070149794832, 0.35582698443500227, 0.31642842761101575, 0.3323125863387948, 0.3582360028101622, 0.3622418533625967, 0.3472640683656054, 0.35459896163041715, 0.35434005241302924, 0.35486668590047604]}"
+        }
+      ]
+    },
+    "issues": {
+      "name": "发布日志",
+      "title": "第一项为什么错了？",
+      "intro": "Python 3.12.0 更新日志。先按三个栏目的顺序人工记录首次出现位置。n0 是历史回放，n1 是本地测试替身修复，adjacent 是人工错误对照。",
+      "items": [
+        {
+          "label": "W1 输入与人工期望",
+          "file": "runs/interview/A01/EV-P34/installed/manifest.json",
+          "field": "cases[0]",
+          "sha": "ef5ab420594a6d6117409d237e755807e936f0c640927d077d64b022bd5e6606",
+          "date": "2026-12-30",
+          "raw": "{\"words\": [\"107565\", \"106242\", \"106844\", \"107565\", \"107565\", \"95065\"]}\n{\"expected\": [\"107565\", \"106242\", \"106844\", \"95065\"]}"
+        },
+        {
+          "label": "W1 的三份执行回执",
+          "file": "runs/interview/A01/EV-P34/installed/receipts.json",
+          "field": "binding.candidate 与 execution.stdout 解码后的 rows[0].value",
+          "sha": "a05191bf4219da52b9e68dc6bc082a43a9a9b05b22e3ee1c469f8493a4062875",
+          "date": "2026-12-30",
+          "raw": "{\"n0\": [\"106242\", \"106844\", \"107565\", \"95065\"]}\n{\"n1\": [\"107565\", \"106242\", \"106844\", \"95065\"]}\n{\"adjacent\": [\"107565\", \"106242\", \"106844\", \"107565\", \"95065\"]}"
+        },
+        {
+          "label": "两个窗口的原文位置与栏目",
+          "file": "runs/interview/A01/EV-P34/installed/manifest.json",
+          "field": "release.windows · 位置从 1 开始",
+          "sha": "ef5ab420594a6d6117409d237e755807e936f0c640927d077d64b022bd5e6606",
+          "date": "2026-12-30",
+          "raw": "{\"id\": \"W1\", \"release\": \"Python 3.12.0 release candidate 2\", \"sections\": {\"Windows\": [\"107565\", \"106242\", \"106844\"], \"macOS\": [\"107565\"], \"Tools/Demos\": [\"107565\", \"95065\"]}, \"positions\": [1, 2, 3, 6], \"expected\": [\"107565\", \"106242\", \"106844\", \"95065\"]}\n{\"id\": \"W2\", \"release\": \"Python 3.12.0 final\", \"sections\": {\"Windows\": [\"109991\"], \"macOS\": [\"109991\"], \"Tools/Demos\": [\"109991\"]}, \"positions\": [1], \"expected\": [\"109991\"]}"
+        },
+        {
+          "label": "候选来源",
+          "file": "runs/interview/A01/EV-P34/installed/manifest.json",
+          "field": "candidates.*.origin",
+          "sha": "ef5ab420594a6d6117409d237e755807e936f0c640927d077d64b022bd5e6606",
+          "date": "2026-12-30",
+          "raw": "{\"n0\": \"replay\", \"n1\": \"local_fixture\", \"adjacent\": \"manual_control\"}"
+        },
+        {
+          "label": "W2 换成相同编号后的输出",
+          "file": "runs/interview/A01/EV-P34/installed/receipts.json",
+          "field": "binding.window = W2 · execution.stdout → rows[0].value",
+          "sha": "a05191bf4219da52b9e68dc6bc082a43a9a9b05b22e3ee1c469f8493a4062875",
+          "date": "2026-12-30",
+          "raw": "{\"n0\": [\"109991\"]}\n{\"n1\": [\"109991\"]}\n{\"adjacent\": [\"109991\"]}"
+        },
+        {
+          "label": "首个差异位置与模型调用数",
+          "file": "runs/interview/A01/EV-P34/installed/summary.json",
+          "field": "rows 与 model_calls",
+          "sha": "6dec7ff6003a56258ae90a5ad5f953fc7f1801a7879a917d6f6e4b361ff7636f",
+          "date": "2026-12-30",
+          "raw": "{\"candidate\": \"n0\", \"window\": \"W1\", \"status\": \"wrong_answer\", \"first_difference\": 1}\n{\"candidate\": \"n0\", \"window\": \"W2\", \"status\": \"passed\", \"first_difference\": null}\n{\"candidate\": \"n1\", \"window\": \"W1\", \"status\": \"passed\", \"first_difference\": null}\n{\"candidate\": \"n1\", \"window\": \"W2\", \"status\": \"passed\", \"first_difference\": null}\n{\"candidate\": \"adjacent\", \"window\": \"W1\", \"status\": \"wrong_answer\", \"first_difference\": 4}\n{\"candidate\": \"adjacent\", \"window\": \"W2\", \"status\": \"passed\", \"first_difference\": null}\n{\"model_calls\": 0}"
+        },
+        {
+          "label": "人工期望",
+          "file": "runs/interview/A01/EV-P34/installed/manifest.json",
+          "field": "cases[0].expected",
+          "sha": "ef5ab420594a6d6117409d237e755807e936f0c640927d077d64b022bd5e6606",
+          "date": "2026-12-30",
+          "raw": "[\"107565\", \"106242\", \"106844\", \"95065\"]"
+        },
+        {
+          "label": "原始标准输出",
+          "file": "runs/interview/A01/EV-P34/installed/receipts.json",
+          "field": "[0].execution.stdout · n0 / W1，保留原始字符串",
+          "sha": "a05191bf4219da52b9e68dc6bc082a43a9a9b05b22e3ee1c469f8493a4062875",
+          "date": "2026-12-30",
+          "raw": "{\"status\":\"ok\",\"rows\":[{\"mutated\":false,\"status\":\"ok\",\"value\":[\"106242\",\"106844\",\"107565\",\"95065\"]}]}"
+        },
+        {
+          "label": "控制端判决",
+          "file": "runs/interview/A01/EV-P34/installed/summary.json",
+          "field": "rows[0]",
+          "sha": "6dec7ff6003a56258ae90a5ad5f953fc7f1801a7879a917d6f6e4b361ff7636f",
+          "date": "2026-12-30",
+          "raw": "{\"candidate\": \"n0\", \"window\": \"W1\", \"origin\": \"replay\", \"status\": \"wrong_answer\", \"first_difference\": 1, \"returncode\": 0, \"cleanup_verified\": true}"
+        }
+      ]
+    },
+    "wrap": {
+      "name": "行尾空格",
+      "title": "哪两项测试改变了判定？",
+      "intro": "CPython 问题 #139065，官方 3.13 回移版。B0 是原版，B1 是上游修复版，L 是本地候选。T0、T1 分别为旧测试和修订测试。只统计 textwrap 模块。",
+      "items": [
+        {
+          "label": "原版遇到修订断言，注意右引号前的空格",
+          "file": "runs/interview/B01/EV-P37/back-installed/controls.json",
+          "field": "runs[1].execution.stdout → rows 中的两条失败，截取首行",
+          "sha": "a0eca13cc44ff8a168df0b3e02d7637751b1ce95b07a9591d39bcbd75f52da35",
+          "date": "2026-12-31",
+          "raw": "{\"id\": \"LongWordTestCase.test_break_long\", \"error\": \"AssertionError\", \"actual\": \"Did you say \", \"expected\": \"Did you say\"}\n{\"id\": \"LongWordTestCase.test_max_lines_long\", \"error\": \"AssertionError\", \"actual\": \"Did you say \", \"expected\": \"Did you say\"}"
+        },
+        {
+          "label": "第 1 轮通过数与总数",
+          "file": "runs/interview/B01/EV-P37/back-installed/summary.json",
+          "field": "rows · 已按 controls.json、local.json 的逐项 stdout 复算",
+          "sha": "8d00f06179101642823afdb67f9a8132817aa2228ef2cbb8898e3fdbd2015414",
+          "date": "2026-12-31",
+          "raw": "{\"side\": \"B0\", \"test\": \"T0\", \"passed\": 66, \"count\": 66}\n{\"side\": \"B0\", \"test\": \"T1\", \"passed\": 64, \"count\": 66}\n{\"side\": \"B1\", \"test\": \"T0\", \"passed\": 64, \"count\": 66}\n{\"side\": \"B1\", \"test\": \"T1\", \"passed\": 66, \"count\": 66}\n{\"side\": \"L\", \"test\": \"T0\", \"passed\": 64, \"count\": 66}\n{\"side\": \"L\", \"test\": \"T1\", \"passed\": 66, \"count\": 66}"
+        },
+        {
+          "label": "第 2 轮通过数与总数",
+          "file": "runs/interview/B01/EV-P37/back-installed/summary.json",
+          "field": "rows · 已按 controls.json、local.json 的逐项 stdout 复算",
+          "sha": "8d00f06179101642823afdb67f9a8132817aa2228ef2cbb8898e3fdbd2015414",
+          "date": "2026-12-31",
+          "raw": "{\"side\": \"B0\", \"test\": \"T0\", \"passed\": 66, \"count\": 66}\n{\"side\": \"B0\", \"test\": \"T1\", \"passed\": 64, \"count\": 66}\n{\"side\": \"B1\", \"test\": \"T0\", \"passed\": 64, \"count\": 66}\n{\"side\": \"B1\", \"test\": \"T1\", \"passed\": 66, \"count\": 66}\n{\"side\": \"L\", \"test\": \"T0\", \"passed\": 64, \"count\": 66}\n{\"side\": \"L\", \"test\": \"T1\", \"passed\": 66, \"count\": 66}"
+        },
+        {
+          "label": "来源、运行时与范围",
+          "file": "runs/interview/B01/EV-P37/back-installed/scope.json",
+          "field": "回移版标识与测试位置",
+          "sha": "29d0b8998731f9adc2cded79b967ae6c16ac34bf6230a99ca9b19743d0de8f87",
+          "date": "2026-12-31",
+          "raw": "{\"issue\": 139065, \"branch\": \"3.13\", \"commit\": \"b1bc743d3668847be3aca2ece1117082bbdd3753\", \"runtime\": \"CPython 3.12.14 Linux Docker\", \"regex_aliases\": 0, \"target_lines\": [608, 636]}"
+        },
+        {
+          "label": "已知期望下单独修改一行",
+          "file": "runs/interview/B01/EV-P37/back-installed/candidate.json",
+          "field": "本地候选来源",
+          "sha": "adab5e7f98cdaa2b12978519fc2d06fc4e91c58c99a76395f829f1ced625c28b",
+          "date": "2026-12-31",
+          "raw": "{\"author\": \"Codex\", \"origin\": \"codex_direct_edit\", \"attempt\": 1, \"line\": 306, \"model_requests_by_evolab\": 0}"
+        },
+        {
+          "label": "B1 的两项修订测试",
+          "file": "runs/interview/B01/EV-P37/back-installed/controls.json",
+          "field": "首轮 T1 · execution.stdout → rows",
+          "sha": "a0eca13cc44ff8a168df0b3e02d7637751b1ce95b07a9591d39bcbd75f52da35",
+          "date": "2026-12-31",
+          "raw": "{\"id\": \"LongWordTestCase.test_break_long\", \"status\": \"passed\"}\n{\"id\": \"LongWordTestCase.test_max_lines_long\", \"status\": \"passed\"}"
+        },
+        {
+          "label": "L 的两项修订测试",
+          "file": "runs/interview/B01/EV-P37/back-installed/local.json",
+          "field": "首轮 T1 · execution.stdout → rows",
+          "sha": "6f259b389de747d8c88aa7af46766e91b505987291ade8585a12ba6b46676c9f",
+          "date": "2026-12-31",
+          "raw": "{\"id\": \"LongWordTestCase.test_break_long\", \"status\": \"passed\"}\n{\"id\": \"LongWordTestCase.test_max_lines_long\", \"status\": \"passed\"}"
+        }
+      ]
+    },
+    "roman": {
+      "name": "roman",
+      "title": "加速后还符合约定吗？",
+      "intro": "roman 5.1 原包上的历史实验。规则补丁仅供人工复核。四组本地负载分别取配对加速比中位数，再算几何平均。95% 重采样区间只描述这次测量。",
+      "items": [
+        {
+          "label": "复测统计与建议",
+          "file": "runs/audit-v3/roman-final/result.json",
+          "field": "phases.retest 及顶层判定",
+          "sha": "9da278d683069b386e41b1acb8493a4970a1e1f201f5ea557ba94b29de296529",
+          "date": "2026-12-27",
+          "raw": "{\"G\": 1.5940218025405832, \"interval\": [1.5657577373468088, 1.6221819826512542]}\n{\"function\": 1.670325421266584, \"report\": 1.4471881578435224, \"sparse_queries\": 1.7529107134199204, \"repeated_queries\": 1.523670792980075}\n{\"project\": \"roman-5.1\", \"origin\": \"rule\", \"status\": \"recommend_review\", \"adopted\": false}"
+        },
+        {
+          "label": "原版 解析小写 n",
+          "file": "runs/audit-v3/roman-final/gate-2.json",
+          "field": "解码 protocol_b64 取 response.value.boundary[1]、[27]，分别开启与关闭特殊处理",
+          "sha": "3e4b499e0c74b909d0e2362e0718f1b389c7bfd018c3157fbea37673e88ff8ec",
+          "date": "2026-12-27",
+          "raw": "{\"side\": \"baseline\", \"enabled\": [\"int\", 0], \"disabled\": [\"InvalidRomanNumeralError\", \"Invalid Roman numeral: N\"]}"
+        },
+        {
+          "label": "候选 解析小写 n",
+          "file": "runs/audit-v3/roman-final/gate-3.json",
+          "field": "解码 protocol_b64 取 response.value.boundary[1]、[27]，分别开启与关闭特殊处理",
+          "sha": "fbfb185b9b435626b76d2457a94500ccc1874814a0e692b138213667bad6ac38",
+          "date": "2026-12-27",
+          "raw": "{\"side\": \"trial\", \"enabled\": [\"int\", 0], \"disabled\": [\"InvalidRomanNumeralError\", \"Invalid Roman numeral: N\"]}"
+        },
+        {
+          "label": "上游测试",
+          "file": "runs/audit-v3/roman-final/result.json",
+          "field": "steps[0]、steps[4]",
+          "sha": "9da278d683069b386e41b1acb8493a4970a1e1f201f5ea557ba94b29de296529",
+          "date": "2026-12-27",
+          "raw": "{\"side\": \"baseline\", \"tests_run\": 8, \"missing_success\": []}\n{\"side\": \"trial\", \"tests_run\": 8, \"missing_success\": []}"
+        },
+        {
+          "label": "计时与复测设置",
+          "file": "runs/audit-v3/roman-final/plan.json",
+          "field": "clock、protocol 与 contract",
+          "sha": "b196c5c47ffebb106185fd461e4e3723489e838fd4abc18f9c38046430a8def7",
+          "date": "2026-12-27",
+          "raw": "{\"clock\": \"controller_roundtrip_ns\"}\n{\"resamples\": 2000, \"pairs\": {\"calibration\": 10, \"screen\": 3, \"retest\": 10}}\n{\"source_sha256\": \"3a86572e9bc9183e771769601189e5fa32f1620ffeceebb9eca836affb409986\", \"labels\": [\"批量解析\", \"编码再解析\", \"小数值\", \"重复数值\"], \"test_ids\": [\"tests.TestRoman.test_fromRoman\", \"tests.TestRoman.test_fromRoman_errors\", \"tests.TestRoman.test_main_fromRoman\", \"tests.TestRoman.test_main_fromRoman_caseInsensitive\", \"tests.TestRoman.test_main_toRoman\", \"tests.TestRoman.test_parse_args\", \"tests.TestRoman.test_toRoman\", \"tests.TestRoman.test_toRoman_errors\"]}"
+        },
+        {
+          "label": "四组配对比值",
+          "file": "runs/audit-v3/roman-final/result.json",
+          "field": "phases.retest.loads.*.ratios",
+          "sha": "9da278d683069b386e41b1acb8493a4970a1e1f201f5ea557ba94b29de296529",
+          "date": "2026-12-27",
+          "raw": "{\"function\": [1.7457027735631125, 1.589719099747753, 1.875389855430406, 1.6321070522913255, 1.669028434478607, 1.7319162019845014, 1.6603898390990233, 1.671622408054561, 1.6678591181671303, 1.8052201199483797]}\n{\"report\": [1.3680212219108645, 1.470176441793269, 1.5149280049049323, 1.3621938694478268, 1.4791966286116727, 1.3212223312711404, 1.3653422227001453, 1.5334131559018136, 1.4916929314312446, 1.4241998738937756]}\n{\"sparse_queries\": [1.7675145118733508, 1.5086302297096934, 1.727024600683252, 1.7469079985900167, 1.7783552691849636, 1.6826487781617383, 1.7681318778502637, 1.7550446943572218, 1.9377105079612993, 1.7507767324826193]}\n{\"repeated_queries\": [1.5442066129129886, 1.4736016388766433, 1.5338606544459608, 1.513480931514189, 1.6217508318486018, 1.5511280984404987, 1.5438799192565151, 1.4835952514049635, 1.497875427842632, 1.5013224381565686]}"
+        }
+      ]
+    }
+  }
+}

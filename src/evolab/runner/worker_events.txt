@@ -1,0 +1,16 @@
+def evaluate(fn, request):
+    if not callable(fn):
+        return fn
+    rows, snapshots = [], []
+    for idx, case in enumerate(request["inputs"]):
+        events = case["events"]
+        snapshot = (events, tuple(events))
+        snapshots.append(snapshot)
+        try:
+            result = fn(events)
+        except BaseException as exc:
+            return {"status": "runtime_error", "exception": type(exc).__name__, "case_index": idx}
+        rows.append(_pack_row(result, _changed(*snapshot)))
+    for row, snapshot in zip(rows, snapshots):
+        row["mutated"] = row["mutated"] or _changed(*snapshot)
+    return {"status": "ok", "rows": rows}

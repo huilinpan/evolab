@@ -1,0 +1,77 @@
+{
+  "version": "python-function-v1",
+  "entry": "merge_intervals",
+  "parameters": [
+    {
+      "name": "intervals",
+      "type": "list[list[int]]"
+    }
+  ],
+  "result": "list[list[int]]",
+  "requirement": "合并闭区间，按左端点升序返回。",
+  "assumptions": [
+    "每项恰有两个整数，反向端点先交换。",
+    "共享端点合并，相隔一个单位不合并。",
+    "输入可乱序，空列表返回空列表。"
+  ],
+  "mutate_inputs": false,
+  "reference": "closed-intervals-v1",
+  "examples": [
+    {
+      "inputs": {
+        "intervals": [
+          [
+            5,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ]
+        ]
+      },
+      "expected": [
+        [
+          1,
+          5
+        ],
+        [
+          7,
+          9
+        ]
+      ]
+    },
+    {
+      "inputs": {
+        "intervals": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "expected": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ]
+}

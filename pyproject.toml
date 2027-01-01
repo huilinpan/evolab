@@ -21,7 +21,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 evolab = ["benchmarks/*.json", "runner/*.txt"]
-"evolab.web" = ["static/*.html", "static/*.css", "static/*.js"]
+"evolab.web" = ["static/*.html", "static/*.css", "static/*.js", "fixtures/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

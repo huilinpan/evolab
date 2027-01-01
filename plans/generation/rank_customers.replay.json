@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "task": "rank_customers",
+  "responses": [
+    {
+      "source": "def rank_customers(orders, customers):\n    totals = dict.fromkeys(customers, 0)\n    for owner, cents, status in orders:\n        if owner in totals and status != \"cancelled\":\n            totals[owner] += cents\n    return sorted(totals, key=lambda owner: (-totals[owner], owner))[:2]\n"
+    }
+  ]
+}

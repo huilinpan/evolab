@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "b1e529918e67cefbabc4830bacc562441053bb06c2001ecffbfc2871ae0db509",
+  "response": {
+    "version": 1,
+    "task": "unknown",
+    "fields": {},
+    "evidence": {},
+    "unresolved": []
+  }
+}

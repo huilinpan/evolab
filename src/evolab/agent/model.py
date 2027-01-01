@@ -43,6 +43,13 @@ BRANCH_ACTION = TypeAdapter(Annotated[BranchProposal | Finish, Field(discriminat
 
 def source_ast(source, task="D01"):
     """Static scope/contract checks, never load a candidate on the host."""
+    spec = signature(task)
+    tree = checked_function(source, spec.entry, spec.args)
+    return digest(ast.dump(tree, include_attributes=False))
+
+
+def checked_function(source, entry, parameters):
+    """Check one function against a controller-supplied signature."""
     if not 0 < len(source.encode()) <= 12_000:
         raise ValueError("invalid source length")
     tree = ast.parse(source, mode="exec")
@@ -50,9 +57,8 @@ def source_ast(source, task="D01"):
         raise ValueError("expected one function")
     fn = tree.body[0]
     args = fn.args
-    spec = signature(task)
-    if (fn.name != spec.entry or fn.decorator_list or fn.type_params or args.posonlyargs
-            or tuple(a.arg for a in args.args) != spec.args or args.defaults
+    if (fn.name != entry or fn.decorator_list or fn.type_params or args.posonlyargs
+            or tuple(a.arg for a in args.args) != parameters or args.defaults
             or args.kwonlyargs or args.vararg or args.kwarg):
         raise ValueError("invalid signature")
     for node in ast.walk(tree):
@@ -65,7 +71,7 @@ def source_ast(source, task="D01"):
             raise ValueError("unsupported builtin")
         if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             raise ValueError("unsupported attribute")
-    return digest(ast.dump(tree, include_attributes=False))
+    return tree
 
 
 class Request(Contract):

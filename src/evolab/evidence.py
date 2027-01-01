@@ -24,8 +24,9 @@ def read_json(path):
     return decode_json(path.read_bytes())
 
 
-def write_once(path, value):
-    data = json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2).encode()+b"\n"
+def write_once(path, value, *, compact=False):
+    options = {"separators": (",", ":")} if compact else {"indent": 2}
+    data = json.dumps(value, ensure_ascii=False, allow_nan=False, **options).encode()+b"\n"
     with path.open("xb") as file:
         file.write(data)
         file.flush()

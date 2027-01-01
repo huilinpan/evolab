@@ -1,0 +1,29 @@
+name: EvoLab Ordinary CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  correctness-and-contracts:
+    # Ordinary shared CI verifies correctness and report schemas ONLY.
+    # Formal performance regression confirmation runs separately on dedicated
+    # exclusive-host runners via `python -m evolab ci-gate perf-check`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install EvoLab with test extras
+        run: python -m pip install -e ".[web,test]"
+      - name: Run non-docker correctness regression
+        run: python -m pytest -q -m "not docker" -rs --tb=short
+      - name: Run ordinary CI contract & second-project check
+        run: |
+          python -m evolab memory-exp --out runs/ci-memory
+          python -m evolab multiagent --out runs/ci-multiagent
+          python -m evolab ci-gate check --orders plans/repo-sample --out runs/ci-ordinary-check --check-report runs/ci-memory --check-report runs/ci-multiagent
+          python -m evolab policy-study --snapshot docs/index.html --out runs/ci-policies
+          python -m evolab policy-study --snapshot docs/index.html --replay runs/ci-policies

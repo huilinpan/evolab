@@ -11,7 +11,8 @@ from evolab.benchmarks.tasks import inputs, task_of
 from evolab.contracts import ExecutionResult
 from evolab.evaluator.judge import judge
 from evolab.runner.docker import (
-    IMAGE, OPTIONS, OUTPUT_BYTES, PROTOCOL_BYTES, WALL_SECONDS, worker_for, Unavailable, _docker,
+    COLLAPSE_WORKER, FUNCTION_WORKER, IMAGE, OPTIONS, OUTPUT_BYTES, PROTOCOL_BYTES, RANKING_WORKER,
+    WALL_SECONDS, worker_for, Unavailable, _docker,
 )
 
 LOG_DRAIN_SECONDS = 5
@@ -153,9 +154,17 @@ class Session:
             raise Unavailable(f"attach exit {code}: {self.name}")
 
     def measure(self, cases):
-        if task_of(cases) != getattr(self, "task", "D01"):
-            raise ValueError("timing task mismatch")
-        response, ns = self.request({"inputs": inputs(cases)})
+        task = getattr(self, "task", "D01")
+        if not isinstance(task, str):
+            from evolab.generation.generated_timing import measure
+            return measure(self, cases)
+        if task in ("rank_customers", "collapse_runs"):
+            payload_inputs = [c.inputs.model_dump(mode="json") for c in cases]
+        else:
+            if task_of(cases) != task:
+                raise ValueError("timing task mismatch")
+            payload_inputs = inputs(cases)
+        response, ns = self.request({"inputs": payload_inputs})
         # Keep the controller's reference comparison outside the timed interval.
         result = ExecutionResult(status="ok", stdout=json.dumps(response))
         verdict = judge(result, cases)
@@ -245,11 +254,20 @@ def _attached(source, name, faults, task, *, repository_receipt=None):
     try:
         with _observe(faults, "load"):
             if repository_receipt is None:
-                worker = worker_for(task)
+                if not isinstance(task, str):
+                    worker = FUNCTION_WORKER
+                elif task == "rank_customers":
+                    worker = RANKING_WORKER
+                elif task == "collapse_runs":
+                    worker = COLLAPSE_WORKER
+                else:
+                    worker = worker_for(task)
             else:
                 from pathlib import Path
                 from hashlib import sha256
-                worker = Path(__file__).with_name("repo_timing.txt").read_text("utf8")
+                project_timer = source.get("project",{}).get("schema")=="project-timing-v1"
+                script = "multifile_timing.txt" if project_timer else "repo_timing.txt"
+                worker = Path(__file__).with_name(script).read_text("utf8")
                 if sha256(worker.encode()).hexdigest() != repository_receipt["worker"]:
                     raise Unavailable("repository worker drift")
             cid = _docker("create", "-i", "--name", name, *OPTIONS, IMAGE,
@@ -264,7 +282,10 @@ def _attached(source, name, faults, task, *, repository_receipt=None):
             client.task = task
             try:
                 with _observe(faults, "load"):
-                    ack, _ = client.request({"source": source})
+                    header = {"source": source}
+                    if repository_receipt is None and not isinstance(task, str):
+                        header.update(entry=task.entry, args=task.args, limits=task.limits.model_dump())
+                    ack, _ = client.request(header)
                     if ack != {"status": "ready"}:
                         raise Rejected("load_failed", "candidate did not load")
                 # Exceptions from the caller are already recorded by its side.

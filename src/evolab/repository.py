@@ -237,6 +237,248 @@ def inspect(root):
     return _snapshot(root)[0]
 
 
+def _module_lookup(inventory):
+    """Map dotted module names to snapshot-relative .py paths without importing."""
+    by_module = {}
+    for row in inventory["files"]:
+        if row["role"] not in ("source", "workload"):
+            continue
+        path = row["path"]
+        parts = Path(path).with_suffix("").parts
+        if parts and parts[-1] == "__init__":
+            parts = parts[:-1]
+        if parts:
+            by_module[".".join(parts)] = path
+    return by_module
+
+
+def _resolve_import_module(current_path: str, module: str | None, level: int, by_module: dict[str, str]) -> str | None:
+    if level == 0:
+        return by_module.get(module or "")
+    pkg_parts = list(Path(current_path).parent.parts)
+    if level - 1 > len(pkg_parts):
+        return None
+    base = pkg_parts[: len(pkg_parts) - (level - 1)]
+    if module:
+        base.extend(module.split("."))
+    return by_module.get(".".join(base))
+
+
+def _granular_reasons(fn, base_reasons: list[str], *, reachable: bool) -> list[str]:
+    reasons = list(base_reasons)
+    extra = []
+    if isinstance(fn, ast.AsyncFunctionDef) or any(
+        isinstance(n, (ast.Yield, ast.YieldFrom, ast.Await, ast.AsyncFunctionDef))
+        for n in ast.walk(fn)
+    ):
+        extra.append("async_or_generator")
+    if any(isinstance(n, (ast.With, ast.AsyncWith)) for n in ast.walk(fn)) or any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "open"
+        for n in ast.walk(fn)
+    ):
+        extra.append("file_io_or_context_manager")
+    if fn.decorator_list:
+        extra.append("decorator")
+    if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n is not fn for n in ast.walk(fn)):
+        extra.append("nested_function")
+    if any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in ast.walk(fn)):
+        extra.append("dynamic_import")
+    if any(isinstance(n, (ast.Global, ast.Nonlocal)) for n in ast.walk(fn)):
+        extra.append("global_mutation")
+    if not reachable:
+        extra.append("unreachable_from_entry")
+    for tag in extra:
+        if tag not in reasons:
+            reasons.append(tag)
+    return reasons
+
+
+def analyze_scope(root) -> dict:
+    """EV-06: Static entry call-graph, impact scope, and unsuitable-target taxonomy."""
+    inventory, members = _snapshot(root)
+    by_module = _module_lookup(inventory)
+    trees = {}
+    top_funcs = {}
+    for row in inventory["files"]:
+        if row["role"] not in ("source", "workload"):
+            continue
+        path = row["path"]
+        text = members[path].decode("utf-8-sig")
+        tree = ast.parse(text, filename=path)
+        trees[path] = tree
+        top_funcs[path] = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+
+    edge_set = set()
+    for path, tree in sorted(trees.items()):
+        mod_aliases: dict[str, str] = {}
+        sym_imports: dict[str, tuple[str, str]] = {}
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    target_path = by_module.get(alias.name)
+                    if target_path is not None:
+                        mod_aliases[alias.asname or alias.name] = target_path
+            elif isinstance(node, ast.ImportFrom):
+                target_path = _resolve_import_module(path, node.module, node.level, by_module)
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    local = alias.asname or alias.name
+                    if target_path is not None and alias.name in top_funcs.get(target_path, {}):
+                        sym_imports[local] = (target_path, alias.name)
+                    else:
+                        sub_mod = f"{node.module}.{alias.name}" if node.module else alias.name
+                        sub_path = _resolve_import_module(path, sub_mod, node.level, by_module)
+                        if sub_path is not None:
+                            mod_aliases[local] = sub_path
+
+        for fn_name, fn in top_funcs[path].items():
+            caller = f"{path}:{fn_name}"
+            for node in ast.walk(fn):
+                if not isinstance(node, ast.Call):
+                    continue
+                callee = None
+                if isinstance(node.func, ast.Name):
+                    cid = node.func.id
+                    if cid in sym_imports:
+                        t_path, orig = sym_imports[cid]
+                        callee = f"{t_path}:{orig}"
+                    elif cid in top_funcs[path]:
+                        callee = f"{path}:{cid}"
+                elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                    mod_key = node.func.value.id
+                    if mod_key in mod_aliases:
+                        t_path = mod_aliases[mod_key]
+                        if node.func.attr in top_funcs.get(t_path, {}):
+                            callee = f"{t_path}:{node.func.attr}"
+                if callee is not None:
+                    edge_set.add((caller, callee, node.lineno))
+
+    call_graph = [
+        {"caller": caller, "callee": callee, "line": line}
+        for caller, callee, line in sorted(edge_set, key=lambda x: (x[0], x[2], x[1]))
+    ]
+    adj: dict[str, list[str]] = {}
+    for edge in call_graph:
+        adj.setdefault(edge["caller"], [])
+        if edge["callee"] not in adj[edge["caller"]]:
+            adj[edge["caller"]].append(edge["callee"])
+
+    entry = dict(inventory["workload"])
+    entry_target = f"{entry['path']}:{entry['function']}"
+    chains_by_node: dict[str, list[list[str]]] = {entry_target: [[entry_target]]}
+    stack = [(entry_target, [entry_target])]
+    while stack:
+        current, trail = stack.pop()
+        if len(trail) >= 16:
+            continue
+        for nxt in adj.get(current, []):
+            if nxt in trail:
+                continue
+            new_trail = trail + [nxt]
+            bucket = chains_by_node.setdefault(nxt, [])
+            if len(bucket) < 16 and new_trail not in bucket:
+                bucket.append(new_trail)
+                stack.append((nxt, new_trail))
+
+    targets = []
+    for row in inventory["files"]:
+        if row["role"] != "source":
+            continue
+        path = row["path"]
+        for inv_fn in row["functions"]:
+            fn_name = inv_fn["name"]
+            target_id = f"{path}:{fn_name}"
+            reachable = target_id in chains_by_node
+            fn_node = top_funcs[path][fn_name]
+            reasons = _granular_reasons(fn_node, inv_fn["reasons"], reachable=reachable)
+            eligible = not reasons
+            if eligible:
+                classification = "admissible"
+            elif reasons == ["unreachable_from_entry"]:
+                classification = "unreachable"
+            else:
+                classification = "excluded_unsuitable"
+            targets.append({
+                "target": target_id,
+                "path": path,
+                "function": fn_name,
+                "line": inv_fn["line"],
+                "end": inv_fn["end"],
+                "reachable_from_entry": reachable,
+                "call_chains": sorted(chains_by_node.get(target_id, [])),
+                "auto_modify_eligible": eligible,
+                "classification": classification,
+                "reasons": reasons,
+            })
+
+    protected_files = [r["path"] for r in inventory["files"] if r["role"] != "source"] + [MANIFEST]
+    return {
+        "schema": "repo-scope-v1",
+        "manifest_sha256": inventory["manifest_sha256"],
+        "executed": False,
+        "entry": entry,
+        "entry_target": entry_target,
+        "call_graph": call_graph,
+        "targets": targets,
+        "admissible_targets": [t["target"] for t in targets if t["auto_modify_eligible"]],
+        "unsuitable_targets": [t["target"] for t in targets if not t["auto_modify_eligible"]],
+        "editable_scope": sorted({t["path"] for t in targets if t["auto_modify_eligible"]}),
+        "protected_files": protected_files,
+    }
+
+
+def render_scope_md(scope: dict) -> str:
+    """Render a static EV-06 entry call-graph and impact scope Markdown report."""
+    lines = [
+        "# EvoLab · 仓库入口调用链与影响范围分析",
+        "",
+        f"- 快照摘要：`{scope['manifest_sha256'][:16]}` · 仅静态 AST 分析（`executed={scope['executed']}`）",
+        f"- 入口函数：`{scope['entry_target']}`",
+        f"- 准入自动优化目标：`{', '.join(scope['admissible_targets']) or '无'}`",
+        f"- 不可自动修改目标：`{', '.join(scope['unsuitable_targets']) or '无'}`",
+        "",
+        "## 静态调用边",
+        "",
+        "| 调用方 | 被调用方 | 行号 |",
+        "| --- | --- | ---: |",
+    ]
+    for edge in scope["call_graph"]:
+        lines.append(f"| `{edge['caller']}` | `{edge['callee']}` | {edge['line']} |")
+    if not scope["call_graph"]:
+        lines.append("| （无内部调用边） | — | — |")
+
+    lines.extend([
+        "",
+        "## 源码函数范围与准入分类",
+        "",
+        "| 目标 | 入口可达 | 分类 | 可自动修改 | 原因 / 调用链 |",
+        "| --- | --- | --- | --- | --- |",
+    ])
+    for t in scope["targets"]:
+        detail = (
+            "; ".join(" -> ".join(chain) for chain in t["call_chains"])
+            if t["auto_modify_eligible"]
+            else ", ".join(t["reasons"])
+        )
+        lines.append(
+            f"| `{t['target']}` | {'是' if t['reachable_from_entry'] else '否'} | "
+            f"`{t['classification']}` | {'是' if t['auto_modify_eligible'] else '否'} | {detail} |"
+        )
+
+    lines.extend([
+        "",
+        "## 受保护文件（禁止修改）",
+        "",
+        *[f"- `{name}`" for name in scope["protected_files"]],
+    ])
+    return "\n".join(lines) + "\n"
+
+
 def _stage_plan(inventory, members):
     if not inventory["candidates"]:
         raise ValueError("no supported function for dynamic validation")
@@ -300,6 +542,10 @@ def stage(root, folder, *, verify=False):
 def configure(commands):
     repo = commands.add_parser("repo", help="static repository inventory")
     actions = repo.add_subparsers(dest="operation", required=True)
+    from evolab.project_import import configure as configure_import
+    configure_import(actions)
+    from evolab.multifile_patch import configure as configure_multifile
+    configure_multifile(actions)
     from evolab.repo_validation import configure as configure_validation
     configure_validation(actions)
     from evolab.repo_isolation import configure as configure_isolation
@@ -310,6 +556,19 @@ def configure(commands):
     configure_optimization(actions)
     from evolab.repo_workflow import configure as configure_workflow
     configure_workflow(actions)
+    from evolab.repo_profile import configure as configure_profile
+    configure_profile(actions)
+    from evolab.repo_patch import configure_patch
+    configure_patch(actions)
+    from evolab.repo_verify import configure as configure_verify
+    configure_verify(actions)
+    from evolab.repo_review import configure as configure_review
+    configure_review(actions)
+    from evolab.repo_feature import configure as configure_feature
+    configure_feature(actions)
+    sc = actions.add_parser("scope", allow_abbrev=False, help="static entry call-graph and impact scope")
+    sc.add_argument("snapshot", type=Path)
+    sc.add_argument("--out", type=Path, help="new directory outside snapshot, otherwise stdout")
     for name in ("stage", "check-stage"):
         cmd = actions.add_parser(name, allow_abbrev=False)
         cmd.add_argument("snapshot", type=Path)
@@ -320,6 +579,40 @@ def configure(commands):
 
 
 def execute(args):
+    from evolab import multifile_patch
+    if args.operation in multifile_patch.ACTIONS:
+        return multifile_patch.execute(args)
+    if args.operation in ("import","check-import","baseline","check-baseline"):
+        from evolab.project_import import execute as run_project
+        return run_project(args)
+    if args.operation == "feature":
+        from evolab.repo_feature import execute as run_feature
+        return run_feature(args)
+    if args.operation == "patch":
+        from evolab.repo_patch import execute_patch
+        return execute_patch(args)
+    if args.operation == "verify":
+        from evolab.repo_verify import execute as run_verify
+        return run_verify(args)
+    if args.operation == "entry-review":
+        from evolab.repo_review import execute as run_entry_review
+        return run_entry_review(args)
+    if args.operation == "plan":
+        from evolab.repo_profile import execute as run_plan
+        return run_plan(args)
+    if args.operation == "scope":
+        result = analyze_scope(args.snapshot)
+        if args.out:
+            out = args.out.absolute()
+            for part in (*out.parents, out):
+                _check_path(part)
+            if out.resolve().is_relative_to(args.snapshot.resolve()):
+                raise ValueError("output must be outside snapshot")
+            out.mkdir(parents=True, exist_ok=False)
+            write_once(out / "scope.json", result)
+            (out / "report.md").write_text(render_scope_md(result), encoding="utf-8", newline="\n")
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     if args.operation in ("propose","optimize","review"):
         from evolab.repo_workflow import execute as workflow
         return workflow(args)

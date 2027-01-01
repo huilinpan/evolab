@@ -1,0 +1,4 @@
+{
+  "control": {"args": [[["A", 7], ["B", 2]], 4], "expected": 3},
+  "issue": {"args": [[["A", 2], ["B", 4], ["A", 2]], 4], "expected": 2}
+}

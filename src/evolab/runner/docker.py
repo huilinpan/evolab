@@ -30,7 +30,14 @@ def worker_for(task):
 
 
 WORKER = worker_for("D01")
+# Fixed signature outside the benchmark registry. The query worker restores
+# each order as a tuple and tracks both lists across all calls in the batch.
+RANKING_WORKER = _TEMPLATE.substitute(
+    entry="rank_customers", evaluate=_QUERIES.substitute(data="orders", queries="customers"))
+COLLAPSE_WORKER = _TEMPLATE.substitute(
+    entry="collapse_runs", evaluate=(HERE / "worker_events.txt").read_text(encoding="utf-8"))
 PROBE = (HERE / "probe.txt").read_text(encoding="utf-8")
+FUNCTION_WORKER = (HERE / "worker_function.txt").read_text(encoding="utf-8")
 WALL_SECONDS = 10
 OUTPUT_BYTES = 65536
 PROTOCOL_BYTES = 4 * 1024 * 1024
@@ -276,8 +283,41 @@ class DockerRunner:
     def execute(self, candidate: Candidate, cases) -> ExecutionResult:
         if not self.ready:
             return ExecutionResult(status="runner_unavailable", stderr="doctor required")
+        return self._run(worker_for(task_of(cases)), payload(candidate, cases))
+
+    def execute_ranking(self, source: str, inputs) -> ExecutionResult:
+        if not self.ready:
+            return ExecutionResult(status="runner_unavailable", stderr="doctor required")
+        rows = [{"orders": item.orders, "customers": item.customers} for item in inputs]
+        data = json.dumps({"source": source, "inputs": rows}, separators=(",", ":")).encode()
+        return self._run(RANKING_WORKER, data)
+
+    def execute_events(self, source: str, inputs) -> ExecutionResult:
+        if not self.ready:
+            return ExecutionResult(status="runner_unavailable", stderr="doctor required")
+        rows = [{"events": item.events} for item in inputs]
+        data = json.dumps({"source": source, "inputs": rows}, separators=(",", ":")).encode()
+        return self._run(COLLAPSE_WORKER, data)
+
+    def execute_function(self, spec, source, inputs) -> ExecutionResult:
+        """The script is fixed. Only typed input values travel alongside the candidate."""
+        if not self.ready:
+            return ExecutionResult(status="runner_unavailable", stderr="doctor required")
+        from evolab.generation.function_spec import check_inputs
+        if not 1 <= len(inputs) <= 128:
+            raise ValueError("invalid batch size")
+        for row in inputs:
+            check_inputs(spec, row)
+        payload = dict(entry=spec.entry, args=spec.args, source=source, inputs=inputs,
+                       limits=spec.limits.model_dump())
+        data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        if len(data) > PROTOCOL_BYTES:
+            raise ValueError("input exceeds protocol limit")
+        return self._run(FUNCTION_WORKER, data)
+
+    def _run(self, worker: str, data: bytes) -> ExecutionResult:
         try:
-            result = _container(worker_for(task_of(cases)), payload(candidate, cases))
+            result = _container(worker, data)
         except (Unavailable, OSError) as exc:
             self.ready = False
             return ExecutionResult(status="runner_unavailable", stderr=str(exc))

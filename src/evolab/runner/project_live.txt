@@ -1,0 +1,111 @@
+"""Only run by the pinned Linux image. Each request starts in a new container."""
+import contextlib
+import cProfile
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+
+
+def resources():
+    cg = Path("/sys/fs/cgroup")
+    counters = dict(line.split() for line in (cg/"cpu.stat").read_text().splitlines())
+    return dict(cgroup_inode=cg.stat().st_ino, monotonic_ns=time.monotonic_ns(),
+                cpu_max=(cg/"cpu.max").read_text().split(),
+                cpuset=(cg/"cpuset.cpus.effective").read_text().strip(),
+                affinity=sorted(os.sched_getaffinity(0)),
+                memory_max=int((cg/"memory.max").read_text()), pids_max=int((cg/"pids.max").read_text()),
+                **{k:int(counters[k]) for k in ("nr_periods","nr_throttled","throttled_usec","usage_usec")})
+
+
+class Result(unittest.TestResult):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+
+    def addSuccess(self,test):
+        self.ids.append(test.id())
+        super().addSuccess(test)
+
+
+def json_value(value, depth=0):
+    if depth>32:
+        return False
+    if type(value) is list:
+        return all(json_value(item,depth+1) for item in value)
+    if type(value) is dict:
+        return all(type(k) is str and json_value(v,depth+1) for k,v in value.items())
+    return value is None or type(value) in (bool,int,float,str)
+
+
+def evaluate(job, root):
+    for name,text in job["files"].items():
+        parts = name.split("/")
+        if not name.endswith(".py") or not all(p.isidentifier() for p in parts[:-1]+[parts[-1][:-3]]):
+            raise ValueError("invalid module")
+        path = root/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with path.open("x",encoding="utf8",newline="") as stream:
+            stream.write(text)
+        path.chmod(0o400)
+    for folder in root.rglob("*"):
+        if folder.is_dir():
+            folder.chmod(0o500)
+    root.chmod(0o500)
+    sys.path[:0] = [str(root/"src"),str(root)]
+    if job["action"]=="tests":
+        suite = unittest.defaultTestLoader.loadTestsFromNames(job["tests"])
+        result = Result()
+        suite.run(result)
+        passed = bool(result.testsRun and result.wasSuccessful() and not result.skipped
+                      and not result.expectedFailures and not result.unexpectedSuccesses
+                      and len(result.ids)==result.testsRun)
+        return dict(passed=passed, ids=sorted(result.ids))
+    functions = {}
+    for key in job["targets"]:
+        module,name = key.split(":")
+        functions[key] = getattr(importlib.import_module(module),name)
+    profile = cProfile.Profile(builtins=False)
+    value = profile.runcall(functions[job["entry"]],*job["args"])
+    if not json_value(value):
+        raise ValueError("non-JSON result")
+    stats = {s.code:s for s in profile.getstats()}
+    rows = []
+    for name,fn in functions.items():
+        s = stats.get(fn.__code__)
+        rows.append(dict(target=name,calls=s.callcount if s else 0,own_ns=round(s.inlinetime*1e9) if s else 0,
+                         total_ns=round(s.totaltime*1e9) if s else 0))
+    return dict(output=value,rows=rows)
+
+
+def main():
+    if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            and sys.platform=="linux" and os.getuid()==65534):
+        raise SystemExit(2)
+    job = json.loads(sys.stdin.buffer.read(4194305))
+    before = resources()
+    try:
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            root = Path(tmp)
+            try:
+                with contextlib.redirect_stdout(sys.stderr):
+                    result = evaluate(job,root)
+                data = json.dumps(dict(status="ok",value=result),allow_nan=False)
+                if len(data)>262144:
+                    raise ValueError("oversized result")
+            finally:
+                root.chmod(0o700)
+                for folder in root.rglob("*"):
+                    if not folder.is_symlink() and folder.is_dir():
+                        folder.chmod(0o700)
+    except BaseException as exc:
+        data = json.dumps(dict(status="error",error=type(exc).__name__))
+    print(json.dumps(dict(before=before,after=resources(),response=json.loads(data)),allow_nan=False))
+
+
+if __name__=="__main__":
+    main()

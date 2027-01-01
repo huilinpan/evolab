@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "operation": "generate",
+  "spec_sha256": "136e6e108ead1ce45fd74265a535fdb569c720cee593a7c46e0460f2a2f90d89",
+  "response": {
+    "source": "def unique_strings(words: list[str]) -> list[str]:\n    return list(dict.fromkeys(words))\n"
+  }
+}

@@ -1,0 +1,122 @@
+# Container only. The host never imports this file, or interpolates code into it.
+import builtins
+import json
+import os
+import sys
+from time import perf_counter_ns
+
+protocol = os.fdopen(os.dup(1), "w", encoding="utf-8")
+os.dup2(2, 1)
+sys.stdout = sys.stderr
+allowed = ("abs all any bool dict enumerate int len list max min range reversed set sorted "
+           "str sum tuple zip").split()
+
+
+def snapshot(value, limits):
+    """Capture exact JSON types before encoding (e.g. tuples must not turn into lists)."""
+    budget = limits["max_bytes"]
+
+    def visit(x, depth):
+        nonlocal budget
+        budget -= 1
+        if budget < 0 or depth > 3:
+            raise OverflowError
+        if type(x) is str:
+            size = len(x.encode())
+            if size > limits["max_string_bytes"]:
+                raise OverflowError
+            budget -= size
+        elif type(x) is int:
+            if not -(2**63) <= x < 2**63:
+                raise OverflowError
+        elif type(x) in (list, dict):
+            if len(x) > limits["max_items"]:
+                raise OverflowError
+            if type(x) is list:
+                for item in x:
+                    visit(item, depth+1)
+            else:
+                for key, item in x.items():
+                    if type(key) is not str:
+                        raise TypeError
+                    visit(key, depth+1)
+                    visit(item, depth+1)
+        elif type(x) is not bool:
+            raise TypeError
+    visit(value, 0)
+    raw = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    if len(raw.encode()) > limits["max_bytes"]:
+        raise OverflowError
+    return raw
+
+
+def load(job):
+    namespace = {"__builtins__": {n:getattr(builtins, n) for n in allowed}}
+    try:
+        exec(compile(job["source"], "<function>", "exec"), namespace)
+        return namespace[job["entry"]]
+    except BaseException:
+        return None
+
+
+def evaluate(job, fn=None):
+    timing = fn is not None
+    if not timing:
+        fn = load(job)
+    if fn is None:
+        return {"status":"syntax_error"}
+    duration = 0
+    limits = job["limits"]
+    rows, checks = [], []
+    for case in job["inputs"]:
+        args = [case[k] for k in job["args"]]
+        before = [snapshot(x, limits) for x in args]
+        row = {"mutated":False}
+        try:
+            if timing:
+                start = perf_counter_ns()
+            value = fn(*args)
+            if timing:
+                duration += perf_counter_ns() - start
+        except BaseException:
+            row["status"] = "runtime_error"
+        else:
+            try:
+                captured = snapshot(value, limits)
+                row.update(status="ok", value=json.loads(captured))
+            except OverflowError:
+                row["status"] = "output_limit"
+            except (TypeError, ValueError, RecursionError):
+                row["status"] = "invalid_type"
+        rows.append(row)
+        checks.append((row, args, before))
+        changed(row, args, before, limits)
+    for row, args, before in checks:
+        changed(row, args, before, limits)
+    result = {"status":"ok", "rows":rows}
+    if timing:
+        result["ns"] = duration
+    return result
+
+
+def changed(row, args, before, limits):
+    try:
+        if any(snapshot(x, limits) != original for x,original in zip(args,before)):
+            row["mutated"] = True
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        row["mutated"] = True
+
+
+def send(reply):
+    protocol.write(json.dumps(reply, ensure_ascii=False, separators=(",", ":")) + "\n")
+    protocol.flush()
+
+
+if "--stream" in sys.argv:
+    header = json.loads(sys.stdin.readline())
+    candidate = load(header)
+    send({"status":"ready" if candidate is not None else "syntax_error"})
+    for line in sys.stdin:
+        send(evaluate(dict(header, inputs=json.loads(line)["inputs"]), candidate))
+else:
+    send(evaluate(json.load(sys.stdin)))

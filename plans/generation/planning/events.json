@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "47708da96d83085feea49a1502a237276136928a8bbd47dd47191f834c091c20",
+  "response": {
+    "version": 1,
+    "task": "collapse_runs",
+    "fields": {
+      "adjacent_only": true,
+      "retain_non_adjacent": true,
+      "preserve_order": true
+    },
+    "evidence": {
+      "adjacent_only": "每段连续相同的号只记头一个",
+      "retain_non_adjacent": "隔开后再报还要记",
+      "preserve_order": "保持原顺序"
+    },
+    "unresolved": []
+  }
+}

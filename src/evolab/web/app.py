@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -16,6 +16,7 @@ from evolab.agent.history import events
 from evolab.agent.search import Budget
 from evolab.agent.storage import database, recover
 from evolab.web.service import Service
+from evolab.web.workspace import mount
 from evolab.web.tree import inspect_node
 from evolab.benchmarks.tasks import TASKS
 from evolab.web.views import detail, event_line, snapshot, EVIDENCE_ERRORS
@@ -45,7 +46,7 @@ def delta(path, key, after):
         return [event_line(e) for e in events(db,key,after)]
 
 
-def create_app(root, archives=(), *, allow_run=False):
+def create_app(root, archives=(), *, allow_run=False, patch_review=None):
     service = Service(root, archives, allow_run)
 
     @asynccontextmanager
@@ -56,6 +57,10 @@ def create_app(root, archives=(), *, allow_run=False):
     app = FastAPI(title="EvoLab", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost","127.0.0.1"])
     app.state.service = service
+    mount(app, service, STATIC)
+    if patch_review is not None:
+        from evolab.web.patch_review import mount as mount_review
+        mount_review(app,*patch_review)
 
     @app.middleware("http")
     async def local(request: Request, call_next):
@@ -74,10 +79,16 @@ def create_app(root, archives=(), *, allow_run=False):
 
     @app.get("/")
     def index():
-        return FileResponse(STATIC/"index.html")
+        # Keep the portable gallery byte-compatible and free of live-service links.
+        page = (STATIC/"index.html").read_text("utf8")
+        link = '<a class="nav" style="display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap" href="/workspace">代码工作台</a>'
+        narrow = '<style>@media(max-width:550px){header .top{gap:8px;flex-wrap:wrap;height:auto;padding:10px 0}header nav{order:5;width:100%;height:32px;justify-content:space-between}}</style>'
+        if patch_review is not None:
+            link += '<a href="/patch-review" class="nav" style="display:inline-flex;align-items:center;white-space:nowrap">补丁评审</a>'
+        return HTMLResponse(page.replace("</nav>",link+"</nav>").replace("</head>",narrow+"</head>"))
 
     @app.get("/assets/{name}")
-    def asset(name: Literal["style.css","app.js","tree.js","tree.css"]):
+    def asset(name: Literal["style.css","app.js","tree.js","tree.css","workspace.css","workspace.js"]):
         return FileResponse(STATIC/name, media_type="text/javascript" if name.endswith(".js") else "text/css")
 
     @app.get("/runs")

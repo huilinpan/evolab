@@ -91,3 +91,36 @@ def attempts(nodes, children):
                          outcome=child["feedback"]["status"],
                          accelerated=child["feedback"]["status"] == "qualified_local"))
     return rows
+
+
+NON_FAILURE_OUTCOMES = frozenset({"qualified_local", "keep_baseline", "finish"})
+
+
+def failure_summary(route):
+    """Factual per-route failure summary across both pre-node and gate/dedup steps.
+
+    Never guesses root causes; counts observed outcomes only.
+    """
+    counts = {}
+    replayable = 0
+    nodes = {n["id"]: n for n in route.get("nodes", ())}
+    for step in route.get("steps", ()):
+        outcome = step.get("outcome")
+        if not outcome or outcome in NON_FAILURE_OUTCOMES:
+            continue
+        counts[outcome] = counts.get(outcome, 0) + 1
+        node = nodes.get(step.get("node"))
+        if node and isinstance(node.get("feedback", {}).get("example"), dict):
+            replayable += 1
+    repeated = [
+        {"category": cat, "count": count}
+        for cat, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        if count >= 2
+    ]
+    return {
+        "strategy": route.get("strategy"),
+        "total_failures": sum(counts.values()),
+        "by_category": counts,
+        "replayable_public_examples": replayable,
+        "repeated_categories": repeated,
+    }

@@ -184,3 +184,17 @@ def public_timing(timing):
         feedback.update(G=result["G"], worst=result["worst"], interval=result["interval"],
                         loads={k: v["median"] for k, v in result["loads"].items()})
     return feedback
+
+
+def head_to_head(task, incumbent_source, challenger_source, *, incumbent_id="incumbent",
+                 challenger_id="challenger", runner=None):
+    """Independent incumbent-vs-challenger paired comparison entry point for agents."""
+    from evolab.evaluator.head_to_head import run_comparison
+    return run_comparison(
+        task,
+        incumbent_source,
+        challenger_source,
+        incumbent_id=incumbent_id,
+        challenger_id=challenger_id,
+        runner=runner,
+    )

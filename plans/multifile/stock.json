@@ -1,0 +1,23 @@
+{
+  "catalog.py": [
+    {
+      "before": "from tally import counts",
+      "after": "from tally import counts\nfrom summary import with_totals"
+    },
+    {
+      "before": "    return counts(items, queries)",
+      "after": "    values = counts(items, queries)\n    return with_totals(values, queries, len(items))"
+    }
+  ],
+  "tally.py": [
+    {
+      "before": "def counts(items, queries):",
+      "after": "from collections import Counter\n\n\ndef counts(items, queries):"
+    },
+    {
+      "before": "    return [items.count(query) for query in queries]",
+      "after": "    table = Counter(items)\n    return [table[query] for query in queries]"
+    }
+  ],
+  "summary.py": "def with_totals(values, queries, total):\n    return [total if query is None else value for value, query in zip(values, queries)]\n"
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "0a33ec413c18998c0f4e88b140c9878b8f85c68d04293fd0403aa5277eca8cab",
+  "response": {
+    "version": 1,
+    "task": "rank_customers",
+    "fields": {
+      "metric": "paid",
+      "k": 3,
+      "exclude_cancelled": true,
+      "order": "amount_desc",
+      "tie_break": "customer_id_asc"
+    },
+    "evidence": {
+      "metric": "退款也别从总额里减",
+      "k": "最大的三位",
+      "exclude_cancelled": "撤销的单子不参与",
+      "order": "金额最大",
+      "tie_break": "同金额按客户编号从小到大"
+    },
+    "unresolved": []
+  }
+}

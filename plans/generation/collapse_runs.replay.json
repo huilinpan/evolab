@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "task": "collapse_runs",
+  "responses": [
+    {
+      "source": "def collapse_runs(events):\n    return [value for i, value in enumerate(events)\n            if i == 0 or events[i - 1] != value]\n"
+    }
+  ]
+}

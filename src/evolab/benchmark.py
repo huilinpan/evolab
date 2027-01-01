@@ -39,12 +39,16 @@ def _signature():
             "worker": digest(WORKER), "image": IMAGE, "options": OPTIONS}
 
 
+def timing_lock():
+    source = Path(__file__).resolve()
+    root = source.parents[2] if source.parents[1].name == "src" else Path.cwd()
+    return root / "runs" / ".timing-lock"
+
+
 @contextmanager
 def exclusive(*, reclaim=False):
     # One local benchmark at a time for this checkout, regardless of output root.
-    source = Path(__file__).resolve()
-    root = source.parents[2] if source.parents[1].name == "src" else Path.cwd()
-    lock = root / "runs" / ".timing-lock"
+    lock = timing_lock()
     lock.parent.mkdir(exist_ok=True)
     # Only resume can reclaim a marked directory after the OS lease expires.
     with (lock.parent / ".timing-owner").open("a+b") as lease:

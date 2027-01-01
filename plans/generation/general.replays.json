@@ -1,0 +1,275 @@
+[
+  {
+    "id": "magnitude",
+    "variants": [
+      "把每一项到零的距离加起来。"
+    ],
+    "responses": [
+      "def magnitude(x):\n    return sum(abs(v) for v in x)\n"
+    ]
+  },
+  {
+    "id": "energy",
+    "variants": [
+      "求整数序列的平方和。"
+    ],
+    "responses": [
+      "def energy(x):\n    return sum(v*v for v in x)\n"
+    ]
+  },
+  {
+    "id": "spread",
+    "variants": [
+      "求极差，无数据时给零。"
+    ],
+    "responses": [
+      "def spread(x):\n    return max(x)-min(x) if x else 1\n",
+      "def spread(x):\n    return max(x)-min(x) if x else 0\n"
+    ]
+  },
+  {
+    "id": "lower_median",
+    "variants": [
+      "按升序找中间偏左的元素，无元素给零。"
+    ],
+    "responses": [
+      "def lower_median(x):\n    a=sorted(x)\n    return a[len(a)//2 - (len(a)%2 == 0)] if a else 0\n"
+    ]
+  },
+  {
+    "id": "opposites",
+    "variants": [
+      "求和为零的不同位置组合有多少对。"
+    ],
+    "responses": [
+      "def opposites(x):\n    seen={}\n    total=0\n    for v in x:\n        total+=seen.get(-v,0)\n        seen[v]=seen.get(v,0)+1\n    return total\n"
+    ]
+  },
+  {
+    "id": "peak_sum",
+    "variants": [
+      "求连续区间的最大和，可以一个都不取。"
+    ],
+    "responses": [
+      "def peak_sum(x):\n    best=cur=0\n    for v in x:\n        cur=max(0,cur+v)\n        best=max(cur,best)\n    return best\n"
+    ]
+  },
+  {
+    "id": "running",
+    "variants": [
+      "依次记录读到每个位置时的累计总数。"
+    ],
+    "responses": [
+      "def running(x):\n    out=[]\n    s=0\n    for v in x:\n        s+=v\n        out.append(s)\n    return out\n"
+    ]
+  },
+  {
+    "id": "deltas",
+    "variants": [
+      "相邻两项做差，后减前。"
+    ],
+    "responses": [
+      "def deltas(x):\n    return [x[i]-x[i-1] for i in range(1,len(x))]\n"
+    ]
+  },
+  {
+    "id": "rotate_left",
+    "variants": [
+      "向左循环平移一位。"
+    ],
+    "responses": [
+      "def rotate_left(x):\n    return x[-1:]+x[:-1]\n",
+      "def rotate_left(x):\n    return x[1:]+x[:1]\n"
+    ]
+  },
+  {
+    "id": "positive_indices",
+    "variants": [
+      "列出大于零的项在原数组中的位置，起点为零。"
+    ],
+    "responses": [
+      "def positive_indices(x):\n    return [i for i,v in enumerate(x) if v>0]\n"
+    ]
+  },
+  {
+    "id": "partition_sign",
+    "variants": [
+      "所有负数稳定移至列表末尾。"
+    ],
+    "responses": [
+      "def partition_sign(x):\n    return [v for v in x if v>=0]+[v for v in x if v<0]\n"
+    ]
+  },
+  {
+    "id": "leaders",
+    "variants": [
+      "从右侧看只取刷新最大值的项，输出按原位置排列。"
+    ],
+    "responses": [
+      "def leaders(x):\n    out=[]\n    for v in reversed(x):\n        if not out or v>out[-1]: out.append(v)\n    return out[::-1]\n"
+    ]
+  },
+  {
+    "id": "ascending",
+    "variants": [
+      "逐项检查数值有无下降，未下降返回真。"
+    ],
+    "responses": [
+      "def ascending(x):\n    return all(a<=b for a,b in zip(x,x[1:]))\n"
+    ]
+  },
+  {
+    "id": "mirror",
+    "variants": [
+      "整数数组正读和反读相同吗？"
+    ],
+    "responses": [
+      "def mirror(x):\n    return x==x[::-1]\n"
+    ]
+  },
+  {
+    "id": "neighbors",
+    "variants": [
+      "检查两个紧邻的数字是否有重复。"
+    ],
+    "responses": [
+      "def neighbors(x):\n    return any(a==b for a,b in zip(x,x[1:]))\n"
+    ]
+  },
+  {
+    "id": "triple_zero",
+    "variants": [
+      "是否有长度三的滑动窗口合计为零？"
+    ],
+    "responses": [
+      "def triple_zero(x):\n    return any(sum(x[i:i+3])==0 for i in range(len(x)-2))\n"
+    ]
+  },
+  {
+    "id": "all_positive",
+    "variants": [
+      "没有零或负数时返回真。"
+    ],
+    "responses": [
+      "def all_positive(x):\n    return all(v>0 for v in x)\n"
+    ]
+  },
+  {
+    "id": "balanced_cut",
+    "variants": [
+      "能否在相邻两项之间切一刀使左右两部分和相同？"
+    ],
+    "responses": [
+      "def balanced_cut(x):\n    return any(sum(x[:i])==sum(x[i:]) for i in range(1,len(x)))\n"
+    ]
+  },
+  {
+    "id": "digit_sum",
+    "variants": [
+      "把每个半角十进制数字独立相加。"
+    ],
+    "responses": [
+      "def digit_sum(x):\n    return sum(int(c) for c in x if '0'<=c<='9')\n"
+    ]
+  },
+  {
+    "id": "word_count",
+    "variants": [
+      "忽略连续空格和换行后统计词数。"
+    ],
+    "responses": [
+      "def word_count(x):\n    return len(x.split(' '))\n",
+      "def word_count(x):\n    return len(x.split())\n"
+    ]
+  },
+  {
+    "id": "initials",
+    "variants": [
+      "输出按空白分隔的词首字符组成的串。"
+    ],
+    "responses": [
+      "def initials(x):\n    return ''.join(w[0] for w in x.split())\n"
+    ]
+  },
+  {
+    "id": "first_single",
+    "variants": [
+      "寻找最靠左且不重复的字符，无则返回空串。"
+    ],
+    "responses": [
+      "def first_single(x):\n    for c in x:\n        if x.count(c)==1: return c\n    return ''\n"
+    ]
+  },
+  {
+    "id": "compact",
+    "variants": [
+      "移除空格、换行等空白。"
+    ],
+    "responses": [
+      "def compact(x):\n    return ''.join(x.split())\n"
+    ]
+  },
+  {
+    "id": "brackets",
+    "variants": [
+      "英文左右圆括号能否配对且顺序合法？"
+    ],
+    "responses": [
+      "def brackets(x):\n    stack=[]\n    for c in x:\n        if c=='(': stack.append(c)\n        if c==')':\n            if not stack: return False\n            stack.pop()\n    return not stack\n"
+    ]
+  },
+  {
+    "id": "frequencies",
+    "variants": [
+      "按字符串计数并以字典输出。"
+    ],
+    "responses": [
+      "def frequencies(x):\n    return {w:x.count(w) for w in x}\n"
+    ]
+  },
+  {
+    "id": "longest",
+    "variants": [
+      "选择长度最大且出现最早的词，若无给空串。"
+    ],
+    "responses": [
+      "def longest(x):\n    best=''\n    for w in x:\n        if len(w)>len(best): best=w\n    return best\n"
+    ]
+  },
+  {
+    "id": "common",
+    "variants": [
+      "求所有词共享的最长开头。"
+    ],
+    "responses": [
+      "def common(x):\n    p=x[0] if x else ''\n    for w in x:\n        while not w.startswith(p): p=p[:-1]\n    return p\n"
+    ]
+  },
+  {
+    "id": "by_size",
+    "variants": [
+      "用十进制长度作键收集所有同长度词，按原顺序。"
+    ],
+    "responses": [
+      "def by_size(x):\n    out={}\n    for w in x: out.setdefault(str(len(w)),[]).append(w)\n    return out\n"
+    ]
+  },
+  {
+    "id": "short_first",
+    "variants": [
+      "短词在前，长度相同保留先后次序。"
+    ],
+    "responses": [
+      "def short_first(x):\n    return sorted(x,key=len)\n"
+    ]
+  },
+  {
+    "id": "palindromes",
+    "variants": [
+      "筛选反向拼写也相同的字符串。"
+    ],
+    "responses": [
+      "def palindromes(x):\n    return [w for w in x if w==w[::-1]]\n"
+    ]
+  }
+]

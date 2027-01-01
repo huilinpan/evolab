@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EvoLab · 代码工作台</title>
+<link rel="stylesheet" href="/assets/workspace.css">
+<script defer src="/assets/workspace.js"></script>
+</head>
+<body>
+<header><div class="top wrap">
+<a aria-label="EvoLab 首页" class="brand" href="/"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="#0b7664" d="M3 21 14 3h10L13 21z"/><path fill="#13ac86" d="M9 31 24 7l5 8-10 16z"/><path fill="#0c443f" d="m22 31 9-14 4 7-4 7z"/></svg>EvoLab</a>
+<nav><a href="/">实验工作台</a><a aria-current="page" href="/workspace">代码工作台</a></nav>
+<span class="mode" id="mode">连接本机…</span>
+</div></header>
+<div class="layout wrap">
+<aside aria-label="项目与任务">
+<div class="row"><label for="project">当前项目</label><button id="newProject" class="text">＋ 新建项目</button></div>
+<select id="project" aria-label="选择项目"></select>
+<button class="primary" id="newTask">＋ 新建任务</button>
+<h2>任务记录</h2><div id="tasks"></div>
+</aside>
+<div class="content"><div id="notice" role="alert" hidden></div>
+<main id="main" tabindex="-1">正在读取本地项目…</main></div>
+</div>
+<dialog id="create"><form id="projectForm">
+<h2>新建项目</h2><label for="name">项目名称</label><input id="name" maxlength="64" required>
+<div class="row"><button type="button" id="dismiss">取消</button><button class="primary">创建项目</button></div>
+</form></dialog>
+</body></html>

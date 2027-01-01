@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "0c3c798398b7cfc79f51ad202e460a23f9cf9e56252092af7b0e70af40714574",
+  "response": {
+    "version": 1,
+    "task": "rank_customers",
+    "fields": {
+      "metric": "net",
+      "k": 5,
+      "exclude_cancelled": true,
+      "order": "amount_desc"
+    },
+    "evidence": {
+      "metric": "净额",
+      "k": "最高的五位",
+      "exclude_cancelled": "撤销的订单不算",
+      "order": "最高"
+    },
+    "unresolved": [
+      "tie_break"
+    ]
+  }
+}

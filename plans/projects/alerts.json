@@ -1,0 +1,4 @@
+{
+  "control": {"args": [[["app", "disk", "open"], ["db", "disk", "open"], ["app", "disk", "open"]]], "expected": [["app", "disk"], ["db", "disk"]]},
+  "issue": {"args": [[["eu:api", "slow", "open"], ["eu", "api:slow", "open"]]], "expected": [["eu:api", "slow"], ["eu", "api:slow"]]}
+}

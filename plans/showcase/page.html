@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EvoLab · Python 代码生成与优化平台</title>
+<style>@@CSS@@</style>
+</head>
+<body id="top">
+@@SPRITES@@
+<a href="#generate" class="skip">跳到代码生成</a>
+<header class="global">
+ <nav class="wide" aria-label="主要导航">
+  <a class="symbol" href="#top" aria-label="EvoLab 首页"><svg aria-hidden="true"><use href="#mark"/></svg>EvoLab</a>
+  <div id="navLinks">
+   <a href="#top">概览</a><a href="#method">设计思路</a><a href="#generate">代码生成</a><a href="#cases">案例实验室</a>
+   <a href="#lab">版本搜索</a><a href="#architecture">技术架构</a>
+  </div>
+  <div class="actions">
+   <button data-open="finder" aria-label="搜索演示" title="搜索案例、技术、节点"><svg class="icon" aria-hidden="true"><use href="#search"/></svg></button>
+   <button id="full" aria-label="切换全屏" title="切换全屏"><svg viewBox="0 0 24 24" class="icon"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button>
+   <button class="pill primary" data-case="play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>播放案例</button>
+  </div>
+  <button id="hamburger" aria-controls="navLinks" aria-expanded="false" aria-label="切换导航"><svg class="icon" aria-hidden="true"><use href="#menu"/></svg></button>
+ </nav>
+</header>
+<main>
+ <section class="hero" aria-labelledby="headline">
+  <div class="hero-copy">
+   <p class="kicker">Python 代码生成与优化平台</p>
+   <h1 id="headline">看见代码的<span>进化</span>。</h1>
+   <p class="subtitle">从一句中文需求生成函数，<span>用独立测试验证结果，再比较速度。</span></p>
+   <div class="start">
+    <a href="#generate" class="pill primary">体验代码生成 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></a>
+    <a href="#cases" class="link">探索真实案例 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></a>
+   </div>
+  </div>
+  <div class="sculpture">@@GLASS@@</div>
+ </section>
+ <section id="method" class="wide" aria-label="设计思路">
+  <a href="#clarify">
+   <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M6 5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H14l-7 5v-5H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z M9 12h14M9 17h8"/></svg>
+   <h3>先问清需求 <span>›</span></h3><p>“客户消费榜”缺少排名口径和人数。先追问，避免生成符合错误假设的代码。</p>
+  </a>
+  <a href="#issues">
+   <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="m16 3 11 4v9c0 6-5 10-11 13C10 26 5 22 5 16V7Z M11 15l4 4 7-8"/></svg>
+   <h3>让答案独立于候选 <span>›</span></h3><p>程序正常退出，也可能给出错答。用预先标注的工单顺序，定位第一个错误。</p>
+  </a>
+  <a href="#stock">
+   <svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3 27h26M7 22v-7m9 7V5m9 17V10"/></svg>
+   <h3>把整个流程测一遍 <span>›</span></h3><p>即使单个函数更快，只要用户等待的时间变长，就保留原版。</p>
+  </a>
+ </section>
+ <noscript>请在浏览器中开启 JavaScript，以便在本地交互查看实验数据。</noscript>
+ <section id="generate" class="showBlock mist" aria-labelledby="genTitle">
+  <div class="wide">
+   <div class="eyebrow">代码生成</div>
+   <div class="heading"><h2 id="genTitle">需求变了，代码怎么变？</h2><button class="link" data-open="generation">生成原理 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+   <p class="intro">同一批订单，退款该不该扣？切换业务规则，观察代码和客户排名如何变化。</p>
+   <div class="genShell">
+    <div class="requirements">
+     <div class="picks" role="group" aria-label="选择已归档的需求"><button data-prompt="N2">扣退款</button><button data-prompt="P2">不扣退款</button><button data-prompt="N4">取前四名</button><button data-prompt="Q1">条件不全</button></div>
+     <div id="promptView" aria-live="polite"></div>
+    </div>
+    <div id="codeView"></div>
+   </div>
+   <div class="footline"><span>公开订单样本 · 规则生成 · 离线查看历史结果</span><button id="genSource" class="link">查看代码与验证记录 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+  </div>
+ </section>
+ <section id="cases" class="showBlock" aria-labelledby="caseTitle">
+  <div class="wide">
+   <div class="eyebrow">案例实验室</div>
+   <div class="heading"><h2 id="caseTitle">这次改动，值得合入吗？</h2><button class="link" data-open="origins">数据从哪来 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+   <div class="topics" role="group" aria-label="选择案例">
+    <button data-topic="wrap">CPython 换行</button><button data-topic="issues">工单去重</button>
+    <button data-topic="stock">性能退化</button><button data-topic="roman">roman 优化</button>
+   </div>
+   <div id="scenario"></div>
+   <div class="footline"><span id="scope"></span><button class="link" id="inspect">查看原始记录 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+  </div>
+ </section>
+ <div class="archive">
+  <div class="wide beforeLab"><div class="eyebrow">版本搜索</div><button class="link" data-case="play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg> 播放六次请求</button></div>
+  @@LAB@@
+  <div class="wide footline"><span>历史开发集 · 21 条搜索轨迹 · 123 次模型请求</span><button class="link" data-open="about">关于回放 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+ </div>
+ <section class="architecture showBlock mist" id="architecture" aria-labelledby="archTitle">
+  <div class="wide">
+   <div class="eyebrow">技术架构</div>
+   <div class="heading"><h2 id="archTitle">谁来验证生成的代码？</h2><button class="link" data-open="system">完整流程 <svg class="icon" aria-hidden="true"><use href="#next"/></svg></button></div>
+   <p class="intro">候选程序在容器中运行，正确答案留在控制端。选择一个环节，查看它解决的问题和对应源码。</p>
+   <div class="systemGrid">
+    <div class="stackImage">@@STACK@@</div>
+    <div id="layers"></div>
+   </div>
+  </div>
+ </section>
+</main>
+<footer><div class="wide">
+ <div class="footer-row"><a href="#top" class="symbol"><svg aria-hidden="true"><use href="#mark"/></svg>EvoLab</a><a href="#top">回到顶部 <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a></div>
+ <p>本站使用脱敏实验记录，可断网浏览。交互操作只切换归档结果，不会执行 Python、启动 Docker 或请求模型。真实模型对新需求的生成质量仍待验证。</p>
+ <div class="footer-row"><span>roman 5.1 © Mark Pilgrim and Contributors</span><button data-open="license">开源许可</button><button data-open="origins">数据说明</button><button data-open="about">历史回放</button></div>
+</div></footer>
+@@DIALOGS@@
+<script id="evidence" type="application/json">@@EVIDENCE@@</script>
+<script>"use strict";
+@@JS@@</script>
+</body>
+</html>

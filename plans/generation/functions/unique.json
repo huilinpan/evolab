@@ -1,0 +1,50 @@
+{
+  "version": "python-function-v1",
+  "entry": "unique_strings",
+  "parameters": [
+    {
+      "name": "words",
+      "type": "list[str]"
+    }
+  ],
+  "result": "list[str]",
+  "requirement": "按首次出现顺序对字符串去重。",
+  "assumptions": [
+    "区分大小写，不做 Unicode 归一化。",
+    "保留空字符串和首尾空格。"
+  ],
+  "mutate_inputs": false,
+  "reference": "unique-strings-v1",
+  "examples": [
+    {
+      "inputs": {
+        "words": [
+          "Hi",
+          "hi",
+          "Hi",
+          "",
+          "hi "
+        ]
+      },
+      "expected": [
+        "Hi",
+        "hi",
+        "",
+        "hi "
+      ]
+    },
+    {
+      "inputs": {
+        "words": [
+          "中",
+          "中",
+          "国"
+        ]
+      },
+      "expected": [
+        "中",
+        "国"
+      ]
+    }
+  ]
+}

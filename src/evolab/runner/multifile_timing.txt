@@ -1,0 +1,84 @@
+"""V4.2 persistent timing lane. Only one project version enters this container."""
+import contextlib
+import copy
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+
+def receive():
+    line = sys.stdin.buffer.readline(4194306)
+    if not line:
+        return None
+    if len(line)>4194305 or not line.endswith(b"\n"):
+        raise ValueError("frame limit")
+    return json.loads(line)
+
+
+def valid(value,depth=0):
+    if depth>32:
+        return False
+    if type(value) is list:
+        return all(valid(x,depth+1) for x in value)
+    if type(value) is dict:
+        return all(type(k) is str and valid(x,depth+1) for k,x in value.items())
+    return value is None or type(value) in (bool,int,float,str)
+
+
+def serve(root,output):
+    job = receive()["source"]
+    project = job["project"]
+    for name,text in project["files"].items():
+        parts = name.split("/")
+        if not name.endswith(".py") or not all(p.isidentifier() for p in parts[:-1]+[parts[-1][:-3]]):
+            raise ValueError("not a module")
+        path = root/name
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with path.open("x",encoding="utf8",newline="") as stream:
+            stream.write(text)
+        path.chmod(0o400)
+    for path in root.rglob("*"):
+        if path.is_dir():
+            path.chmod(0o500)
+    root.chmod(0o500)
+    sys.path[:0] = [str(root/"src"),str(root)]
+
+    def resolve(key):
+        module,name = key.split(":")
+        return getattr(importlib.import_module(module),name)
+
+    fn,entry = resolve(job["target"]),resolve(project["entry"])
+    print('{"status":"ready"}',file=output,flush=True)
+    while (cmd:=receive()) is not None:
+        load,n = cmd["load"],cmd["repeats"]
+        if type(n) is not int or not 1<=n<=8 or load not in job["inputs"]:
+            raise ValueError("unexpected load")
+        source = job["inputs"][load]
+        action = fn if load=="function" else entry
+        values = []
+        for _ in range(n):
+            args = copy.deepcopy(source)
+            result = action(*args)
+            if not valid(result) or json.dumps(args,allow_nan=False)!=json.dumps(source,allow_nan=False):
+                raise ValueError("invalid result or changed input")
+            values.append(copy.deepcopy(result))
+        print(json.dumps(values,allow_nan=False,separators=(",",":")),file=output,flush=True)
+
+
+if __name__=="__main__":
+    if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            and sys.platform=="linux" and os.getuid()==65534):
+        raise SystemExit(2)
+    with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+        root = Path(tmp)
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                serve(root,sys.__stdout__)
+        finally:
+            root.chmod(0o700)
+            for path in root.rglob("*"):
+                if not path.is_symlink() and path.is_dir():
+                    path.chmod(0o700)

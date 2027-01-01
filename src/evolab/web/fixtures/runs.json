@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "operation": "generate",
+  "spec_sha256": "d87fe7609b695df8f25d2d5dd87375896c5e5a81f514d03026daca08139004f5",
+  "response": {
+    "source": "def count_runs(events: list[int]) -> list[list[int]]:\n    groups = []\n    for event in events:\n        if groups and groups[-1][0] == event:\n            groups[-1][1] += 1\n        else:\n            groups.append([event, 1])\n    return groups\n"
+  }
+}

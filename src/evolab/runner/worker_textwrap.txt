@@ -1,0 +1,115 @@
+"""Fixed module-level experiment. Executed only by the isolated Docker runner."""
+import hashlib
+import importlib.util
+import json
+import re
+import sys
+import traceback
+import unittest
+
+PAIRS = __PINNED_PAIRS__
+TARGETS = __TARGET_IDS__
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load(name, data):
+    path = "/tmp/" + name + ".py"
+    with open(path, "xb") as stream:
+        stream.write(data)
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def loaded(module):
+    with open(module.__file__, "rb") as stream:
+        return sha(stream.read())
+
+
+def load_main_compat(src):
+    # Python 3.14 calls the exact end-of-string anchor \z; 3.12 spells it \Z.
+    # Only during this fixed module's import. Restore before loading any tests.
+    original = re.compile
+    translated = []
+
+    def compile_anchor(pattern, flags=0):
+        if isinstance(pattern, str) and r"\z" in pattern:
+            translated.append(pattern.count(r"\z"))
+            pattern = pattern.replace(r"\z", r"\Z")
+        return original(pattern, flags)
+
+    re.compile = compile_anchor
+    try:
+        module = load("textwrap", src)
+    finally:
+        re.compile = original
+    if translated != [1,1]:
+        raise ValueError("unexpected regex profile")
+    return module, sum(translated)
+
+
+class Observed(unittest.TestResult):
+    def __init__(self, tests):
+        super().__init__()
+        self.code = tests.BaseTestCase.check.__code__
+        self.rows = []
+
+    def observe(self, frame, event, arg):
+        # Read the original helper arguments without rewriting the assertions.
+        if event == "call" and frame.f_code is self.code:
+            self.row.update(actual=frame.f_locals["result"], expected=frame.f_locals["expect"])
+
+    def startTest(self, test):
+        super().startTest(test)
+        key = test.id().removeprefix("test_textwrap.")
+        self.row = {"id": key, "status":"unresolved"}
+        self.rows.append(self.row)
+        if key in TARGETS:
+            sys.setprofile(self.observe)
+
+    def stopTest(self, test):
+        sys.setprofile(None)
+        super().stopTest(test)
+
+    def addSuccess(self, test):
+        self.row["status"] = "passed"
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.row.update(status="failed", error=err[0].__name__,
+                        trace="".join(traceback.format_exception(*err))[-6000:])
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.row.update(status="error", error=err[0].__name__)
+
+
+def main(data):
+    src = data["module"].encode()
+    checks = data["tests"].encode()
+    branch = PAIRS.get((sha(src),sha(checks)))
+    if set(data) != {"module", "tests"} or not branch:
+        return {"rejected":"unregistered bytes"}
+    if branch == "main":
+        module, aliases = load_main_compat(src)
+    else:
+        module, aliases = load("textwrap", src), 0
+    tests = load("test_textwrap", checks)
+    suite = unittest.defaultTestLoader.loadTestsFromModule(tests)
+    result = Observed(tests)
+    suite.run(result)
+    bound = (sys.modules["textwrap"] is module and sys.modules["test_textwrap"] is tests
+             and all(getattr(tests, name) is getattr(module, name)
+                     for name in ("TextWrapper","wrap","fill","dedent","indent","shorten"))
+             and not result.errors and not result.skipped and not result.unexpectedSuccesses
+             and not result.expectedFailures)
+    return dict(source=loaded(module), tests=loaded(tests), path=module.__file__, regex_aliases=aliases,
+                test_path=tests.__file__, bound=bound, count=result.testsRun, rows=result.rows)
+
+
+print(json.dumps(main(json.load(sys.stdin)), ensure_ascii=True, separators=(",",":")))

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "task": "collapse_runs",
+  "responses": [
+    {
+      "source": "def collapse_runs(events):\n    return []\n"
+    },
+    {
+      "source": "def collapse_runs(events):\n    return list(dict.fromkeys(events))\n"
+    },
+    {
+      "source": "def collapse_runs(events):\n    return [v for i, v in enumerate(events) if not i or v != events[i - 1]]\n"
+    }
+  ]
+}

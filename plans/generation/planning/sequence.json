@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "7b8300e1aefba104a243faed1f8bc6df9b20636e75c89f96d9f9e601e436d28b",
+  "response": {
+    "version": 1,
+    "task": "collapse_runs",
+    "fields": {
+      "adjacent_only": true,
+      "retain_non_adjacent": true,
+      "preserve_order": true
+    },
+    "evidence": {
+      "adjacent_only": "挨着一样的只留一个",
+      "retain_non_adjacent": "跳到别的数后再遇到它要留下",
+      "preserve_order": "先后次序照旧"
+    },
+    "unresolved": []
+  }
+}

@@ -18,9 +18,17 @@
 !/plans/
 !/plans/**/
 !/plans/**/*.py
+!/plans/generation/workspace_browser.mjs
+!/plans/showcase/check.cjs
+!/plans/showcase/page.html
+!/plans/showcase/site.css
+!/plans/showcase/site.js
+!/plans/multifile/review_browser.mjs
+!/plans/projects/dispatch/pyproject.toml
 !/plans/**/*.txt
 !/plans/**/*.md
 !/plans/**/*.json
+!/plans/stopping/reference.csv
 !/examples/
 !/examples/**/
 !/examples/**/report.md
@@ -28,6 +36,7 @@
 !/examples/**/checksum.txt
 !/docs/
 !/docs/index.html
+!/docs/showcase.html
 !/docs/replay.png
 !/docs/overview.png
 !/docs/README.txt
@@ -36,8 +45,10 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/offline.yml
+!/.github/workflows/evolab-ci.yml
 .env*
 *.key
 *.pem
 *.sqlite*
 **/__pycache__/
+/src/*.egg-info/

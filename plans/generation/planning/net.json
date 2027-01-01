@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "operation": "plan",
+  "request_sha256": "1d6603167717a3aa47903e4f508b5256b1e3e609c0026d5638f1217c11381569",
+  "response": {
+    "version": 1,
+    "task": "rank_customers",
+    "fields": {
+      "metric": "net",
+      "k": 2,
+      "exclude_cancelled": true,
+      "order": "amount_desc",
+      "tie_break": "customer_id_asc"
+    },
+    "evidence": {
+      "metric": "消费净额",
+      "k": "最高的两位",
+      "exclude_cancelled": "取消单不算",
+      "order": "最高",
+      "tie_break": "金额相同就让编号小的排在前面"
+    },
+    "unresolved": []
+  }
+}
